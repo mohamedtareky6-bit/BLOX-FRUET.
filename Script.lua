@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Instant Boot + Hamo PlayerESP Unlimited Range + No Fruit FastAttack + Sliders UI + Ultra-Lite + Tiny Icon + Walk on Water ON + YAS/NO Unload)
+-- ZEZ Blox Fruits Script (Instant Boot + Hamo PlayerESP Unlimited Range + No Fruit FastAttack + Sliders + Per-Slider Restart + Ultra-Lite + Tiny Icon + Walk on Water ON + YAS/NO Unload)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -168,12 +168,19 @@ local function makeToggle(parent, baseTxt, y, h, size, active, onClick)
 	b.Parent = parent; round(b, 8); styleToggle(b, active, baseTxt); bindClick(b, function() onClick(b) end); return b
 end
 
--- دالة موحدة لإنشاء شريط سحب مثل عداد سرعة المركب
+-- دالة موحدة لإنشاء شريط سحب مع زر Restart بجانبه
 local function makeSlider(parent, y, h, minVal, maxVal, step, initialVal, formatFn, onChange)
+	local resetWidth = 58
 	local card = Instance.new("Frame")
 	card.Size, card.Position, card.BackgroundColor3, card.BorderSizePixel =
-		UDim2.new(1, 0, 0, h), UDim2.fromOffset(0, y), Color3.fromRGB(20, 20, 20), 0
+		UDim2.new(1, -(resetWidth + 6), 0, h), UDim2.fromOffset(0, y), Color3.fromRGB(20, 20, 20), 0
 	card.Parent = parent; round(card, 8); stroke(card, Color3.fromRGB(55, 55, 55), 1)
+
+	local restartBtn = Instance.new("TextButton")
+	restartBtn.Size, restartBtn.Position, restartBtn.BackgroundColor3, restartBtn.TextColor3, restartBtn.BorderSizePixel =
+		UDim2.fromOffset(resetWidth, h), UDim2.new(1, -resetWidth, 0, y), Color3.fromRGB(38, 18, 22), Color3.fromRGB(255, 165, 175), 0
+	restartBtn.Font, restartBtn.TextSize, restartBtn.Text = Enum.Font.SourceSansBold, 12, "Restart"
+	restartBtn.Parent = parent; round(restartBtn, 8); stroke(restartBtn, Color3.fromRGB(120, 35, 45), 1)
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, -16, 0, 20), UDim2.fromOffset(8, 4), 1
@@ -201,18 +208,25 @@ local function makeSlider(parent, y, h, minVal, maxVal, step, initialVal, format
 	knob.Size, knob.AnchorPoint, knob.Position = UDim2.fromOffset(18, 20), Vector2.new(0.5, 0.5), UDim2.new(initRatio, 0, 0.5, 0)
 	knob.BackgroundColor3, knob.BorderSizePixel = Color3.new(1, 1, 1), 0; knob.Parent = bg; round(knob, 5)
 
-	local sliding = false
-	local function setFromX(posX)
-		if bg.AbsoluteSize.X <= 0 then return end
-		local r = math.clamp((posX - bg.AbsolutePosition.X) / bg.AbsoluteSize.X, 0, 1)
-		local raw = minVal + r * (maxVal - minVal)
-		local snapped = math.floor((raw - minVal) / step + 0.5) * step + minVal
+	local function setValue(val)
+		local snapped = math.floor((val - minVal) / step + 0.5) * step + minVal
 		snapped = math.clamp(tonumber(string.format("%.4f", snapped)), minVal, maxVal)
 		local fr = (snapped - minVal) / (maxVal - minVal)
 		fill.Size = UDim2.new(fr, 0, 1, 0)
 		knob.Position = UDim2.new(fr, 0, 0.5, 0)
 		lbl.Text = formatFn(snapped)
 		onChange(snapped)
+	end
+
+	bindClick(restartBtn, function()
+		setValue(initialVal)
+	end)
+
+	local sliding = false
+	local function setFromX(posX)
+		if bg.AbsoluteSize.X <= 0 then return end
+		local r = math.clamp((posX - bg.AbsolutePosition.X) / bg.AbsoluteSize.X, 0, 1)
+		setValue(minVal + r * (maxVal - minVal))
 	end
 
 	hitbox.InputBegan:Connect(function(i)
@@ -232,7 +246,7 @@ local function makeSlider(parent, y, h, minVal, maxVal, step, initialVal, format
 		end
 	end))
 
-	return lbl
+	return lbl, setValue
 end
 
 local function refreshTabs()
@@ -256,7 +270,7 @@ makeSlider(seaPage, 4, 74, 0, MAX_BOAT_SPEED, 1, state.boatSpeed,
 makeToggle(seaPage, "Walk on Water", 92, 44, 15, state.walkOnWater, function(b) state.walkOnWater = not state.walkOnWater; styleToggle(b, state.walkOnWater, "Walk on Water") end)
 makeToggle(seaPage, "Boat Speed", 148, 44, 15, state.boatSpeedEnabled, function(b) state.boatSpeedEnabled = not state.boatSpeedEnabled; styleToggle(b, state.boatSpeedEnabled, "Boat Speed") end)
 
--- FAST ATTACK (أشرطة سحب للـ Delay و Range مثل شريط المركب)
+-- FAST ATTACK
 local attackPage = pages["FAST ATTACK"]
 makeToggle(attackPage, "Fast Attack", 0, 36, 15, state.fastAttack, function(b) state.fastAttack = not state.fastAttack; styleToggle(b, state.fastAttack, "Fast Attack") end)
 makeToggle(attackPage, "Multi-Target All", 42, 30, 14, state.multiTarget, function(b) state.multiTarget = not state.multiTarget; styleToggle(b, state.multiTarget, "Multi-Target All") end)
@@ -330,7 +344,7 @@ trackConn(Players.PlayerRemoving:Connect(function(plr)
 	if body and body:FindFirstChild("HamoPlayerESP") then pcall(function() body.HamoPlayerESP:Destroy() end) end
 end))
 
--- PVP (أشرطة سحب للـ Max Dist و Smooth مثل شريط المركب)
+-- PVP
 local pvpPage = pages["PVP"]
 makeToggle(pvpPage, "Silent (360)", 0, 30, 14, state.silentAim, function(b) state.silentAim = not state.silentAim; styleToggle(b, state.silentAim, "Silent (360)") end)
 makeToggle(pvpPage, "Cam Lock", 34, 28, 13, state.camAimbot, function(b) state.camAimbot = not state.camAimbot; styleToggle(b, state.camAimbot, "Cam Lock") end)
