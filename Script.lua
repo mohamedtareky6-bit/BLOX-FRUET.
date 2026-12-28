@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 600 + THE SEA + FAST ATTACK + PVP + QUALITY)
+-- ZEZ Blox Fruits Script (Custom ZEZ Image Icon + Slider Max 600 + THE SEA + FAST ATTACK + PVP + QUALITY)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +16,8 @@ pcall(function()
 end)
 
 local MAX_BOAT_SPEED = 600
+-- ضع هنا Asset ID الخاص بالصورة بعد رفعها على Roblox (مثال: "rbxassetid://1234567890")
+local ZEZ_ICON_ASSET_ID = "rbxassetid://0"
 
 local state = {
     fastAttack = false,
@@ -73,31 +75,18 @@ local function stroke(inst, col, th, tr)
     s.Parent = inst
 end
 
--- أيقونة مربعة ZEZ حمراء
-local zezButton = Instance.new("TextButton")
+-- أيقونة مربعة ZEZ بصورة مرفوعة
+local zezButton = Instance.new("ImageButton")
 zezButton.Name = "ZezIcon"
 zezButton.Size = UDim2.new(0, 68, 0, 68)
 zezButton.Position = UDim2.new(0, 20, 0.5, -165)
-zezButton.BackgroundColor3 = Color3.fromRGB(28, 6, 10)
-zezButton.Text = "ZEZ"
-zezButton.Font = Enum.Font.FredokaOne
-zezButton.TextSize = 24
-zezButton.TextColor3 = Color3.fromRGB(255, 32, 48)
-zezButton.TextStrokeColor3 = Color3.fromRGB(70, 0, 8)
-zezButton.TextStrokeTransparency = 0
+zezButton.BackgroundColor3 = Color3.fromRGB(22, 6, 9)
+zezButton.Image = ZEZ_ICON_ASSET_ID
+zezButton.ScaleType = Enum.ScaleType.Crop
 zezButton.BorderSizePixel = 0
 zezButton.Parent = screenGui
 round(zezButton, 10)
-stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
-
-local zezGrad = Instance.new("UIGradient")
-zezGrad.Color = ColorSequence.new{
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 95)),
-    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(235, 18, 36) and Color3.fromRGB(235, 18, 36)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14))
-}
-zezGrad.Rotation = 90
-zezGrad.Parent = zezButton
+stroke(zezButton, Color3.fromRGB(218, 178, 86), 2.2, 0.05)
 
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
