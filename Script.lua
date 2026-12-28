@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Fixed Toggle + Square Red ZEZ Icon + Slider Max 300 + THE SEA + FAST ATTACK + QUALITY)
+-- ZEZ Blox Fruits Script (Clean Build: Square Red ZEZ Icon + Slider Max 300 + THE SEA + FAST ATTACK + QUALITY)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -26,7 +26,6 @@ local state = {
     boatSpeedEnabled = false,
     boatSpeed = 120,
     antiLagMedium = false,
-    hideWaterVfx = false,
     attackDelay = 0.06,
     attackRange = 75,
     maxTargets = 12,
@@ -48,8 +47,6 @@ end)
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "ZezFastAttackGui"
 screenGui.ResetOnSpawn = false
-screenGui.IgnoreGuiInset = true
-screenGui.DisplayOrder = 999
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
@@ -81,8 +78,7 @@ zezButton.TextColor3 = Color3.fromRGB(255, 32, 48)
 zezButton.TextStrokeColor3 = Color3.fromRGB(70, 0, 8)
 zezButton.TextStrokeTransparency = 0
 zezButton.BorderSizePixel = 0
-zezButton.Active = true
-zezButton.ZIndex = 20
+zezButton.ZIndex = 10
 zezButton.Parent = screenGui
 round(zezButton, 10)
 stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
@@ -99,33 +95,15 @@ zezGrad.Parent = zezButton
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 285, 0, 320)
-mainFrame.Position = UDim2.fromOffset(96, 120)
+mainFrame.Size = UDim2.new(0, 285, 0, 315)
+mainFrame.Position = UDim2.new(0, 96, 0.5, -165)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
-mainFrame.Active = true
-mainFrame.ZIndex = 19
+mainFrame.ZIndex = 9
 mainFrame.Parent = screenGui
 round(mainFrame, 10)
 stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
-
-local function syncMainFramePosition()
-    local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
-    local iconAbs = zezButton.AbsolutePosition
-    local frameW = 285
-    local frameH = 320
-
-    local targetX = iconAbs.X + zezButton.AbsoluteSize.X + 10
-    if targetX + frameW > vp.X - 10 then
-        targetX = math.max(10, iconAbs.X - frameW - 10)
-    end
-
-    local targetY = math.clamp(iconAbs.Y, 10, math.max(10, vp.Y - frameH - 10))
-    mainFrame.Position = UDim2.fromOffset(targetX, targetY)
-end
-
-task.defer(syncMainFramePosition)
 
 -- التبويبات الثلاثة
 local seaTabBtn = Instance.new("TextButton")
@@ -135,7 +113,6 @@ seaTabBtn.Font = Enum.Font.GothamBold
 seaTabBtn.TextSize = 11
 seaTabBtn.Text = "THE SEA"
 seaTabBtn.BorderSizePixel = 0
-seaTabBtn.ZIndex = 21
 seaTabBtn.Parent = mainFrame
 round(seaTabBtn, 7)
 
@@ -146,7 +123,6 @@ attackTabBtn.Font = Enum.Font.GothamBold
 attackTabBtn.TextSize = 11
 attackTabBtn.Text = "FAST ATTACK"
 attackTabBtn.BorderSizePixel = 0
-attackTabBtn.ZIndex = 21
 attackTabBtn.Parent = mainFrame
 round(attackTabBtn, 7)
 
@@ -157,7 +133,6 @@ qualityTabBtn.Font = Enum.Font.GothamBold
 qualityTabBtn.TextSize = 11
 qualityTabBtn.Text = "Quality"
 qualityTabBtn.BorderSizePixel = 0
-qualityTabBtn.ZIndex = 21
 qualityTabBtn.Parent = mainFrame
 round(qualityTabBtn, 7)
 
@@ -165,21 +140,18 @@ local seaPage = Instance.new("Frame")
 seaPage.Size = UDim2.new(1, -24, 1, -54)
 seaPage.Position = UDim2.new(0, 12, 0, 48)
 seaPage.BackgroundTransparency = 1
-seaPage.ZIndex = 20
 seaPage.Parent = mainFrame
 
 local attackPage = Instance.new("Frame")
 attackPage.Size = UDim2.new(1, -24, 1, -54)
 attackPage.Position = UDim2.new(0, 12, 0, 48)
 attackPage.BackgroundTransparency = 1
-attackPage.ZIndex = 20
 attackPage.Parent = mainFrame
 
 local qualityPage = Instance.new("Frame")
 qualityPage.Size = UDim2.new(1, -24, 1, -54)
 qualityPage.Position = UDim2.new(0, 12, 0, 48)
 qualityPage.BackgroundTransparency = 1
-qualityPage.ZIndex = 20
 qualityPage.Parent = mainFrame
 
 local function styleToggle(btn, active, onTxt, offTxt)
@@ -196,7 +168,6 @@ local function makeToggle(parent, text, y, h, size, active)
     b.TextSize = size
     b.Text = text
     b.BorderSizePixel = 0
-    b.ZIndex = 21
     b.Parent = parent
     round(b, 8)
     styleToggle(b, active, text, text)
@@ -213,7 +184,6 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 12
     lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.ZIndex = 21
     lbl.Parent = parent
 
     local function smallBtn(txt, xOff)
@@ -226,7 +196,6 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
         b.TextSize = 16
         b.Text = txt
         b.BorderSizePixel = 0
-        b.ZIndex = 21
         b.Parent = parent
         round(b, 6)
         return b
@@ -245,7 +214,6 @@ meterCard.Size = UDim2.new(1, 0, 0, 78)
 meterCard.Position = UDim2.new(0, 0, 0, 4)
 meterCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 meterCard.BorderSizePixel = 0
-meterCard.ZIndex = 20
 meterCard.Parent = seaPage
 round(meterCard, 8)
 stroke(meterCard, Color3.fromRGB(55, 55, 55), 1)
@@ -259,7 +227,6 @@ speedMeterLabel.TextColor3 = Color3.fromRGB(245, 245, 245)
 speedMeterLabel.Font = Enum.Font.GothamBold
 speedMeterLabel.TextSize = 12
 speedMeterLabel.TextXAlignment = Enum.TextXAlignment.Left
-speedMeterLabel.ZIndex = 21
 speedMeterLabel.Parent = meterCard
 
 local sliderHitbox = Instance.new("TextButton")
@@ -268,7 +235,6 @@ sliderHitbox.Position = UDim2.new(0, 8, 0, 36)
 sliderHitbox.BackgroundTransparency = 1
 sliderHitbox.Text = ""
 sliderHitbox.AutoButtonColor = false
-sliderHitbox.ZIndex = 22
 sliderHitbox.Parent = meterCard
 
 local meterBg = Instance.new("Frame")
@@ -276,7 +242,6 @@ meterBg.Size = UDim2.new(1, 0, 0, 14)
 meterBg.Position = UDim2.new(0, 0, 0.5, -7)
 meterBg.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
 meterBg.BorderSizePixel = 0
-meterBg.ZIndex = 21
 meterBg.Parent = sliderHitbox
 round(meterBg, 7)
 
@@ -284,7 +249,6 @@ local meterFill = Instance.new("Frame")
 meterFill.Size = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 1, 0)
 meterFill.BackgroundColor3 = Color3.fromRGB(255, 36, 54)
 meterFill.BorderSizePixel = 0
-meterFill.ZIndex = 22
 meterFill.Parent = meterBg
 round(meterFill, 7)
 
@@ -294,7 +258,6 @@ sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
 sliderKnob.Position = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 0.5, 0)
 sliderKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 sliderKnob.BorderSizePixel = 0
-sliderKnob.ZIndex = 23
 sliderKnob.Parent = meterBg
 round(sliderKnob, 6)
 
@@ -367,21 +330,19 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     end
 )
 
--- Quality: مقلل لاج متوسط + إخفاء تأثيرات وخطوط الماء
-local antiLagBtn = makeToggle(qualityPage, "Anti-Lag (Medium): OFF", 8, 44, 13, false)
-local hideWaterBtn = makeToggle(qualityPage, "Hide Water VFX: OFF", 62, 44, 13, false)
+-- Quality: مقلل لاج متوسط فقط
+local antiLagBtn = makeToggle(qualityPage, "Anti-Lag (Medium): OFF", 8, 46, 13, false)
 
 local qualityInfo = Instance.new("TextLabel")
-qualityInfo.Size = UDim2.new(1, 0, 0, 74)
-qualityInfo.Position = UDim2.new(0, 0, 0, 118)
+qualityInfo.Size = UDim2.new(1, 0, 0, 70)
+qualityInfo.Position = UDim2.new(0, 0, 0, 68)
 qualityInfo.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-qualityInfo.Text = "Medium anti-lag trims emitter rates safely. Hide Water VFX disables splash/foam/water textures and restores on toggle off."
+qualityInfo.Text = "Medium reduction only: trims emitter rates safely and restores visuals on toggle off."
 qualityInfo.TextWrapped = true
 qualityInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
 qualityInfo.Font = Enum.Font.Gotham
 qualityInfo.TextSize = 11
 qualityInfo.BorderSizePixel = 0
-qualityInfo.ZIndex = 21
 qualityInfo.Parent = qualityPage
 round(qualityInfo, 8)
 
@@ -406,54 +367,35 @@ seaTabBtn.MouseButton1Click:Connect(function() state.activeTab = "THE SEA"; refr
 attackTabBtn.MouseButton1Click:Connect(function() state.activeTab = "FAST ATTACK"; refreshTabs() end)
 qualityTabBtn.MouseButton1Click:Connect(function() state.activeTab = "Quality"; refreshTabs() end)
 
--- سحب الأيقونة وفتح/إغلاق القائمة بدون تعليق
-local dragging = false
-local dragStart = Vector2.zero
-local startPos = zezButton.Position
-local didDrag = false
-
-local function toggleMenu()
-    mainFrame.Visible = not mainFrame.Visible
-    if mainFrame.Visible then
-        syncMainFramePosition()
-    end
-end
-
+-- سحب الأيقونة وفتح/إغلاق القائمة
+local dragging, dragInput, dragStart, startPos, moved
 zezButton.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
-        didDrag = false
-        dragStart = Vector2.new(input.Position.X, input.Position.Y)
+        moved = false
+        dragStart = input.Position
         startPos = zezButton.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
     end
 end)
-
-UserInputService.InputChanged:Connect(function(input)
-    if not dragging then return end
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        local cur = Vector2.new(input.Position.X, input.Position.Y)
-        local delta = cur - dragStart
-        if delta.Magnitude > 12 then
-            didDrag = true
-        end
-        if didDrag then
-            zezButton.Position = UDim2.new(
-                startPos.X.Scale,
-                startPos.X.Offset + delta.X,
-                startPos.Y.Scale,
-                startPos.Y.Offset + delta.Y
-            )
-            syncMainFramePosition()
-        end
-    end
-end)
-
-UserInputService.InputEnded:Connect(function(input)
+zezButton.InputChanged:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        if dragging and not didDrag then
-            toggleMenu()
-        end
-        dragging = false
+        dragInput = input
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local d = input.Position - dragStart
+        if d.Magnitude > 10 then moved = true end
+        zezButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        mainFrame.Position = UDim2.new(zezButton.Position.X.Scale, zezButton.Position.X.Offset + 76, zezButton.Position.Y.Scale, zezButton.Position.Y.Offset)
+    end
+end)
+zezButton.MouseButton1Click:Connect(function()
+    if not moved then
+        mainFrame.Visible = not mainFrame.Visible
     end
 end)
 
@@ -527,137 +469,10 @@ local function applyMediumAntiLag(enable)
     end
 end
 
--- إخفاء/استرجاع تأثيرات وخطوط الماء بأمان
-local savedWaterVfx = {}
-local savedWaterLines = {}
-local savedTerrainWater = nil
-local waterVfxConn = nil
-
-local function isWaterName(name)
-    local n = string.lower(name)
-    return string.find(n, "water", 1, true)
-        or string.find(n, "splash", 1, true)
-        or string.find(n, "foam", 1, true)
-        or string.find(n, "ripple", 1, true)
-        or string.find(n, "wave", 1, true)
-        or string.find(n, "bubble", 1, true)
-        or string.find(n, "spray", 1, true)
-        or string.find(n, "sea", 1, true)
-        or string.find(n, "ocean", 1, true)
-        or string.find(n, "caustic", 1, true)
-end
-
-local function hideWaterObject(obj)
-    if not obj or not obj.Parent or obj.Name == "KingWaterPlatform" then return end
-
-    if (obj:IsA("Texture") or obj:IsA("Decal")) and savedWaterLines[obj] == nil then
-        local parentWater = obj.Parent and isWaterName(obj.Parent.Name)
-        local largeSeaPart = obj.Parent and obj.Parent:IsA("BasePart")
-            and math.abs(obj.Parent.Position.Y) < 12
-            and obj.Parent.Size.X > 80 and obj.Parent.Size.Z > 80
-        if isWaterName(obj.Name) or parentWater or largeSeaPart then
-            savedWaterLines[obj] = obj.Transparency
-            pcall(function() obj.Transparency = 1 end)
-        end
-        return
-    end
-
-    if savedWaterVfx[obj] ~= nil then return end
-    if obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail") then
-        local parentWater = obj.Parent and isWaterName(obj.Parent.Name)
-        if isWaterName(obj.Name) or parentWater then
-            savedWaterVfx[obj] = { kind = "enabled", enabled = obj.Enabled }
-            pcall(function() obj.Enabled = false end)
-        end
-    elseif obj:IsA("BasePart") and isWaterName(obj.Name) and obj.Name ~= "Water" then
-        savedWaterVfx[obj] = { kind = "transparency", transparency = obj.Transparency }
-        pcall(function() obj.Transparency = 1 end)
-    end
-end
-
-local function applyHideWaterVfx(enable)
-    local terrain = Workspace:FindFirstChildOfClass("Terrain")
-
-    if enable then
-        if terrain and savedTerrainWater == nil then
-            pcall(function()
-                savedTerrainWater = {
-                    waveSize = terrain.WaterWaveSize,
-                    waveSpeed = terrain.WaterWaveSpeed,
-                    transparency = terrain.WaterTransparency
-                }
-                terrain.WaterWaveSize = 0
-                terrain.WaterWaveSpeed = 0
-                terrain.WaterTransparency = 1
-            end)
-        end
-
-        local roots = {
-            Workspace:FindFirstChild("Map"),
-            Workspace:FindFirstChild("Sea"),
-            Workspace:FindFirstChild("Water"),
-            Workspace:FindFirstChild("Boats"),
-            terrain
-        }
-        for _, root in ipairs(roots) do
-            if root then
-                for _, obj in ipairs(root:GetDescendants()) do
-                    hideWaterObject(obj)
-                end
-            end
-        end
-
-        if not waterVfxConn then
-            waterVfxConn = Workspace.DescendantAdded:Connect(function(obj)
-                if not state.hideWaterVfx then return end
-                task.defer(hideWaterObject, obj)
-            end)
-        end
-    else
-        if waterVfxConn then
-            waterVfxConn:Disconnect()
-            waterVfxConn = nil
-        end
-
-        for obj, tr in pairs(savedWaterLines) do
-            if obj and obj.Parent then
-                pcall(function() obj.Transparency = tr end)
-            end
-        end
-        table.clear(savedWaterLines)
-
-        for obj, data in pairs(savedWaterVfx) do
-            if obj and obj.Parent then
-                if data.kind == "enabled" then
-                    pcall(function() obj.Enabled = data.enabled end)
-                elseif data.kind == "transparency" then
-                    pcall(function() obj.Transparency = data.transparency end)
-                end
-            end
-        end
-        table.clear(savedWaterVfx)
-
-        if terrain and savedTerrainWater then
-            pcall(function()
-                terrain.WaterWaveSize = savedTerrainWater.waveSize
-                terrain.WaterWaveSpeed = savedTerrainWater.waveSpeed
-                terrain.WaterTransparency = savedTerrainWater.transparency
-            end)
-            savedTerrainWater = nil
-        end
-    end
-end
-
 antiLagBtn.MouseButton1Click:Connect(function()
     state.antiLagMedium = not state.antiLagMedium
     styleToggle(antiLagBtn, state.antiLagMedium, "Anti-Lag (Medium): ON", "Anti-Lag (Medium): OFF")
     pcall(applyMediumAntiLag, state.antiLagMedium)
-end)
-
-hideWaterBtn.MouseButton1Click:Connect(function()
-    state.hideWaterVfx = not state.hideWaterVfx
-    styleToggle(hideWaterBtn, state.hideWaterVfx, "Hide Water VFX: ON", "Hide Water VFX: OFF")
-    pcall(applyHideWaterVfx, state.hideWaterVfx)
 end)
 
 waterBtn.MouseButton1Click:Connect(function()
