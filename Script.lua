@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Lightweight Build)
+-- ZEZ Blox Fruits Script (Lightweight + Fixed Drag & Menu Toggle)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -82,7 +82,8 @@ zezButton.TextColor3 = Color3.fromRGB(255, 32, 48)
 zezButton.TextStrokeColor3 = Color3.fromRGB(70, 0, 8)
 zezButton.TextStrokeTransparency = 0
 zezButton.BorderSizePixel = 0
-zezButton.ZIndex = 10
+zezButton.AutoButtonColor = false
+zezButton.ZIndex = 20
 zezButton.Parent = screenGui
 round(zezButton, 10)
 stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
@@ -90,7 +91,7 @@ stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
 local zezGrad = Instance.new("UIGradient")
 zezGrad.Color = ColorSequence.new({
     ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 95)),
-    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(235, 18, 36)),
+    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(235, 18, 36) and Color3.fromRGB(235, 18, 36)),
     ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14))
 })
 zezGrad.Rotation = 90
@@ -104,7 +105,7 @@ mainFrame.Position = UDim2.new(0, 96, 0.5, -165)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
-mainFrame.ZIndex = 9
+mainFrame.ZIndex = 15
 mainFrame.Parent = screenGui
 round(mainFrame, 10)
 stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
@@ -117,6 +118,7 @@ seaTabBtn.Font = Enum.Font.GothamBold
 seaTabBtn.TextSize = 11
 seaTabBtn.Text = "THE SEA"
 seaTabBtn.BorderSizePixel = 0
+seaTabBtn.ZIndex = 16
 seaTabBtn.Parent = mainFrame
 round(seaTabBtn, 7)
 
@@ -127,6 +129,7 @@ attackTabBtn.Font = Enum.Font.GothamBold
 attackTabBtn.TextSize = 11
 attackTabBtn.Text = "FAST ATTACK"
 attackTabBtn.BorderSizePixel = 0
+attackTabBtn.ZIndex = 16
 attackTabBtn.Parent = mainFrame
 round(attackTabBtn, 7)
 
@@ -137,6 +140,7 @@ qualityTabBtn.Font = Enum.Font.GothamBold
 qualityTabBtn.TextSize = 11
 qualityTabBtn.Text = "Quality"
 qualityTabBtn.BorderSizePixel = 0
+qualityTabBtn.ZIndex = 16
 qualityTabBtn.Parent = mainFrame
 round(qualityTabBtn, 7)
 
@@ -144,18 +148,21 @@ local seaPage = Instance.new("Frame")
 seaPage.Size = UDim2.new(1, -24, 1, -54)
 seaPage.Position = UDim2.new(0, 12, 0, 48)
 seaPage.BackgroundTransparency = 1
+seaPage.ZIndex = 16
 seaPage.Parent = mainFrame
 
 local attackPage = Instance.new("Frame")
 attackPage.Size = UDim2.new(1, -24, 1, -54)
 attackPage.Position = UDim2.new(0, 12, 0, 48)
 attackPage.BackgroundTransparency = 1
+attackPage.ZIndex = 16
 attackPage.Parent = mainFrame
 
 local qualityPage = Instance.new("Frame")
 qualityPage.Size = UDim2.new(1, -24, 1, -54)
 qualityPage.Position = UDim2.new(0, 12, 0, 48)
 qualityPage.BackgroundTransparency = 1
+qualityPage.ZIndex = 16
 qualityPage.Parent = mainFrame
 
 local function styleToggle(btn, active, onTxt, offTxt)
@@ -172,6 +179,7 @@ local function makeToggle(parent, text, y, h, size, active)
     b.TextSize = size
     b.Text = text
     b.BorderSizePixel = 0
+    b.ZIndex = 17
     b.Parent = parent
     round(b, 8)
     styleToggle(b, active, text, text)
@@ -188,6 +196,7 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 12
     lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.ZIndex = 17
     lbl.Parent = parent
 
     local function smallBtn(txt, xOff)
@@ -200,6 +209,7 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
         b.TextSize = 16
         b.Text = txt
         b.BorderSizePixel = 0
+        b.ZIndex = 17
         b.Parent = parent
         round(b, 6)
         return b
@@ -218,6 +228,7 @@ meterCard.Size = UDim2.new(1, 0, 0, 78)
 meterCard.Position = UDim2.new(0, 0, 0, 4)
 meterCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 meterCard.BorderSizePixel = 0
+meterCard.ZIndex = 16
 meterCard.Parent = seaPage
 round(meterCard, 8)
 stroke(meterCard, Color3.fromRGB(55, 55, 55), 1)
@@ -231,6 +242,7 @@ speedMeterLabel.TextColor3 = Color3.fromRGB(245, 245, 245)
 speedMeterLabel.Font = Enum.Font.GothamBold
 speedMeterLabel.TextSize = 12
 speedMeterLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedMeterLabel.ZIndex = 17
 speedMeterLabel.Parent = meterCard
 
 local sliderHitbox = Instance.new("TextButton")
@@ -239,6 +251,7 @@ sliderHitbox.Position = UDim2.new(0, 8, 0, 36)
 sliderHitbox.BackgroundTransparency = 1
 sliderHitbox.Text = ""
 sliderHitbox.AutoButtonColor = false
+sliderHitbox.ZIndex = 18
 sliderHitbox.Parent = meterCard
 
 local meterBg = Instance.new("Frame")
@@ -246,6 +259,7 @@ meterBg.Size = UDim2.new(1, 0, 0, 14)
 meterBg.Position = UDim2.new(0, 0, 0.5, -7)
 meterBg.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
 meterBg.BorderSizePixel = 0
+meterBg.ZIndex = 17
 meterBg.Parent = sliderHitbox
 round(meterBg, 7)
 
@@ -253,6 +267,7 @@ local meterFill = Instance.new("Frame")
 meterFill.Size = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 1, 0)
 meterFill.BackgroundColor3 = Color3.fromRGB(255, 36, 54)
 meterFill.BorderSizePixel = 0
+meterFill.ZIndex = 18
 meterFill.Parent = meterBg
 round(meterFill, 7)
 
@@ -262,6 +277,7 @@ sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
 sliderKnob.Position = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 0.5, 0)
 sliderKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 sliderKnob.BorderSizePixel = 0
+sliderKnob.ZIndex = 19
 sliderKnob.Parent = meterBg
 round(sliderKnob, 6)
 
@@ -334,7 +350,7 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     end
 )
 
--- Quality: مقلل لاج متوسط خفيف
+-- Quality: مقلل لاج متوسط خفيف فقط
 local antiLagBtn = makeToggle(qualityPage, "Anti-Lag (Medium): OFF", 8, 46, 13, false)
 
 local qualityInfo = Instance.new("TextLabel")
@@ -347,6 +363,7 @@ qualityInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
 qualityInfo.Font = Enum.Font.Gotham
 qualityInfo.TextSize = 11
 qualityInfo.BorderSizePixel = 0
+qualityInfo.ZIndex = 17
 qualityInfo.Parent = qualityPage
 round(qualityInfo, 8)
 
@@ -371,35 +388,77 @@ seaTabBtn.MouseButton1Click:Connect(function() state.activeTab = "THE SEA"; refr
 attackTabBtn.MouseButton1Click:Connect(function() state.activeTab = "FAST ATTACK"; refreshTabs() end)
 qualityTabBtn.MouseButton1Click:Connect(function() state.activeTab = "Quality"; refreshTabs() end)
 
--- سحب الأيقونة وفتح/إغلاق القائمة
-local dragging, dragInput, dragStart, startPos, moved
+-- سحب الأيقونة وفتح/إغلاق القائمة (مضمون على الموبايل والماوس)
+local dragging = false
+local dragStartPos = Vector2.zero
+local iconStartPos = zezButton.Position
+local moved = false
+local lastToggleClock = 0
+
+local function syncMenuPos()
+    local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
+    local absPos = zezButton.AbsolutePosition
+    local x = absPos.X + zezButton.AbsoluteSize.X + 10
+    if x + 285 > vp.X - 8 then
+        x = math.max(8, absPos.X - 295)
+    end
+    local y = math.clamp(absPos.Y, 8, math.max(8, vp.Y - 323))
+    mainFrame.Position = UDim2.fromOffset(x, y)
+end
+
+local function toggleMainMenu()
+    local now = os.clock()
+    if now - lastToggleClock < 0.15 then return end
+    lastToggleClock = now
+    mainFrame.Visible = not mainFrame.Visible
+    if mainFrame.Visible then
+        syncMenuPos()
+    end
+end
+
 zezButton.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
         moved = false
-        dragStart = input.Position
-        startPos = zezButton.Position
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then dragging = false end
-        end)
+        dragStartPos = Vector2.new(input.Position.X, input.Position.Y)
+        iconStartPos = zezButton.Position
     end
 end)
-zezButton.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
-    end
-end)
+
 UserInputService.InputChanged:Connect(function(input)
-    if input == dragInput and dragging then
-        local d = input.Position - dragStart
-        if d.Magnitude > 10 then moved = true end
-        zezButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
-        mainFrame.Position = UDim2.new(zezButton.Position.X.Scale, zezButton.Position.X.Offset + 76, zezButton.Position.Y.Scale, zezButton.Position.Y.Offset)
+    if not dragging then return end
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        local cur = Vector2.new(input.Position.X, input.Position.Y)
+        local delta = cur - dragStartPos
+        if delta.Magnitude > 8 then
+            moved = true
+        end
+        if moved then
+            zezButton.Position = UDim2.new(
+                iconStartPos.X.Scale,
+                iconStartPos.X.Offset + delta.X,
+                iconStartPos.Y.Scale,
+                iconStartPos.Y.Offset + delta.Y
+            )
+            if mainFrame.Visible then
+                syncMenuPos()
+            end
+        end
     end
 end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+        dragging = false
+        if not moved then
+            toggleMainMenu()
+        end
+    end
+end)
+
 zezButton.MouseButton1Click:Connect(function()
     if not moved then
-        mainFrame.Visible = not mainFrame.Visible
+        toggleMainMenu()
     end
 end)
 
