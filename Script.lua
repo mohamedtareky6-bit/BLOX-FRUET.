@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Instant Boot + Hamo PlayerESP + Ultra-Lite + Tiny Icon + Walk on Water ON + YAS/NO Unload)
+-- ZEZ Blox Fruits Script (Instant Boot + Hamo PlayerESP Unlimited Range + No Fruit FastAttack + Ultra-Lite + Tiny Icon + Walk on Water ON + YAS/NO Unload)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -26,6 +26,33 @@ local state = {
 
 local lastAttack, lastPvpScan, lastBoatScan, lastEspScan = 0, 0, 0, 0
 local targetIndex, currentPvpTarget, cachedBoatSeat = 0, nil, nil
+
+local FRUIT_KEYWORDS = {
+	"bomb", "spike", "chop", "spring", "kil", "spin", "bird", "smoke", "flame",
+	"ice", "sand", "dark", "diamond", "light", "rubber", "barrier", "magma",
+	"quake", "buddha", "love", "spider", "sound", "phoenix", "portal", "rumble",
+	"pain", "blizzard", "gravity", "mammoth", "trex", "dough", "shadow", "venom",
+	"control", "gas", "spirit", "leopard", "kitsune", "yeti", "dragon"
+}
+
+local function isFruitTool(tool)
+	if not tool or not tool:IsA("Tool") then return false end
+	if tool:GetAttribute("FruitName") ~= nil or tool:GetAttribute("IsFruit") == true then
+		return true
+	end
+	local lower = string.lower(tool.Name)
+	if string.find(lower, "fruit", 1, true) then
+		return true
+	end
+	for _, fname in ipairs(FRUIT_KEYWORDS) do
+		if string.find(lower, fname, 1, true)
+			and not string.find(lower, "talon", 1, true)
+			and not string.find(lower, "storm", 1, true) then
+			return true
+		end
+	end
+	return false
+end
 
 local function getGuiParent()
 	if type(gethui) == "function" then
@@ -226,7 +253,7 @@ local rangeLbl = makeStepper(attackPage, "Range: 75", 218,
 	function() state.attackRange = math.min(300, state.attackRange + 10); rangeLbl.Text = "Range: " .. state.attackRange end
 )
 
--- ESP Players (HamoPlayerESP)
+-- ESP Players (HamoPlayerESP - Unlimited Range)
 local function getBodyAimPart(character)
 	if not character then return nil end
 	return character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("Head")
@@ -250,21 +277,28 @@ local function updateEsp(myRoot)
 			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
 			local sameTeam = state.pvpTeamCheck and plr.Team == player.Team
 			if body and hum and hum.Health > 0 and not sameTeam then
-				local dist = myRoot and (myRoot.Position - body.Position).Magnitude or 0
-				if dist <= 350 then
-					local bill = body:FindFirstChild("HamoPlayerESP")
-					if not bill then
-						bill = Instance.new("BillboardGui")
-						bill.Name, bill.Adornee, bill.Size, bill.StudsOffset, bill.AlwaysOnTop = "HamoPlayerESP", body, UDim2.new(0, 220, 0, 40), Vector3.new(0, 2.7, 0), true
-						bill.Parent = body
-						local lbl = Instance.new("TextLabel")
-						lbl.Name, lbl.Size, lbl.BackgroundTransparency, lbl.TextStrokeTransparency, lbl.Font, lbl.TextSize = "Label", UDim2.new(1, 0, 1, 0), 1, 0.2, Enum.Font.Code, 13
-						lbl.Parent = bill
+				local bill = body:FindFirstChild("HamoPlayerESP")
+				if not bill then
+					bill = Instance.new("BillboardGui")
+					bill.Name, bill.Adornee, bill.Size, bill.StudsOffset, bill.AlwaysOnTop, bill.MaxDistance =
+						"HamoPlayerESP", body, UDim2.new(0, 220, 0, 40), Vector3.new(0, 2.7, 0), true, math.huge
+					bill.Parent = body
+					local lbl = Instance.new("TextLabel")
+					lbl.Name, lbl.Size, lbl.BackgroundTransparency, lbl.TextStrokeTransparency, lbl.Font, lbl.TextSize =
+						"Label", UDim2.new(1, 0, 1, 0), 1, 0.2, Enum.Font.Code, 13
+					lbl.Parent = bill
+				else
+					bill.MaxDistance = math.huge
+				end
+				local lbl = bill:FindFirstChild("Label")
+				if lbl then
+					lbl.TextColor3 = getTeamColor(plr)
+					if myRoot then
+						local dist = math.floor((myRoot.Position - body.Position).Magnitude)
+						lbl.Text = string.format(">[ %s | %dm ]", plr.Name, dist)
+					else
+						lbl.Text = string.format(">[ %s ]", plr.Name)
 					end
-					local lbl = bill:FindFirstChild("Label")
-					if lbl then lbl.TextColor3, lbl.Text = getTeamColor(plr), string.format(">[ %s | %dm ]", plr.Name, math.floor(dist)) end
-				elseif body:FindFirstChild("HamoPlayerESP") then
-					pcall(function() body.HamoPlayerESP:Destroy() end)
 				end
 			elseif body and body:FindFirstChild("HamoPlayerESP") then
 				pcall(function() body.HamoPlayerESP:Destroy() end)
@@ -461,7 +495,7 @@ task.defer(function()
 		end
 
 		local tool = char:FindFirstChildOfClass("Tool")
-		if not tool or not (state.fastAttack or state.autoProximity) then return end
+		if not tool or isFruitTool(tool) or not (state.fastAttack or state.autoProximity) then return end
 		local now = os.clock()
 		if now - lastAttack < state.attackDelay then return end
 
