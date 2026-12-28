@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 300 + THE SEA + FAST ATTACK + QUALITY)
+-- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 600 + THE SEA + FAST ATTACK + QUALITY)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,7 +15,7 @@ pcall(function()
     vim = game:GetService("VirtualInputManager")
 end)
 
-local MAX_BOAT_SPEED = 300
+local MAX_BOAT_SPEED = 600
 
 local state = {
     fastAttack = false,
@@ -206,7 +206,7 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
     return lbl
 end
 
--- THE SEA: شريط تحكم مباشر بالسرعة (0 - 300)
+-- THE SEA: شريط تحكم مباشر بالسرعة (0 - 600)
 local meterCard = Instance.new("Frame")
 meterCard.Size = UDim2.new(1, 0, 0, 78)
 meterCard.Position = UDim2.new(0, 0, 0, 4)
