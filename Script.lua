@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 600 + THE SEA + FAST ATTACK + QUALITY)
+-- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 600 + THE SEA + FAST ATTACK + PVP + QUALITY)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -29,11 +29,19 @@ local state = {
     attackDelay = 0.06,
     attackRange = 75,
     maxTargets = 12,
-    activeTab = "THE SEA"
+    activeTab = "THE SEA",
+    -- إعدادات PVP Aimbot
+    silentAim = true,
+    camAimbot = false,
+    pvpTeamCheck = false,
+    pvpMaxDist = 250,
+    pvpSmoothness = 0.25,
+    pvpTargetPart = "Head"
 }
 
 local lastAttack = 0
 local targetIndex = 0
+local currentPvpTarget = nil
 
 pcall(function()
     for _, name in ipairs({ "ZezFastAttackGui", "KingFastAttackGui" }) do
@@ -85,7 +93,7 @@ stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
 local zezGrad = Instance.new("UIGradient")
 zezGrad.Color = ColorSequence.new{
     ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 95)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 18, 36)),
+    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(235, 18, 36) and Color3.fromRGB(235, 18, 36)),
     ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14))
 }
 zezGrad.Rotation = 90
@@ -94,8 +102,8 @@ zezGrad.Parent = zezButton
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 290, 0, 320)
-mainFrame.Position = UDim2.new(0, 100, 0.5, -165)
+mainFrame.Size = UDim2.new(0, 320, 0, 340)
+mainFrame.Position = UDim2.new(0, 100, 0.5, -170)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
@@ -103,36 +111,24 @@ mainFrame.Parent = screenGui
 round(mainFrame, 10)
 stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
--- 3 تبويبات: THE SEA / FAST ATTACK / Quality
-local seaTabBtn = Instance.new("TextButton")
-seaTabBtn.Size = UDim2.new(0.333, -10, 0, 32)
-seaTabBtn.Position = UDim2.new(0, 10, 0, 10)
-seaTabBtn.Font = Enum.Font.GothamBold
-seaTabBtn.TextSize = 11
-seaTabBtn.Text = "THE SEA"
-seaTabBtn.BorderSizePixel = 0
-seaTabBtn.Parent = mainFrame
-round(seaTabBtn, 7)
+-- 4 تبويبات: THE SEA / FAST ATTACK / PVP / Quality
+local function makeTab(text, xScale, xOff, wScale, wOff)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(wScale, wOff, 0, 32)
+    b.Position = UDim2.new(xScale, xOff, 0, 10)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 10
+    b.Text = text
+    b.BorderSizePixel = 0
+    b.Parent = mainFrame
+    round(b, 7)
+    return b
+end
 
-local attackTabBtn = Instance.new("TextButton")
-attackTabBtn.Size = UDim2.new(0.333, -8, 0, 32)
-attackTabBtn.Position = UDim2.new(0.333, 4, 0, 10)
-attackTabBtn.Font = Enum.Font.GothamBold
-attackTabBtn.TextSize = 11
-attackTabBtn.Text = "FAST ATTACK"
-attackTabBtn.BorderSizePixel = 0
-attackTabBtn.Parent = mainFrame
-round(attackTabBtn, 7)
-
-local qualityTabBtn = Instance.new("TextButton")
-qualityTabBtn.Size = UDim2.new(0.333, -10, 0, 32)
-qualityTabBtn.Position = UDim2.new(0.666, 0, 0, 10)
-qualityTabBtn.Font = Enum.Font.GothamBold
-qualityTabBtn.TextSize = 11
-qualityTabBtn.Text = "Quality"
-qualityTabBtn.BorderSizePixel = 0
-qualityTabBtn.Parent = mainFrame
-round(qualityTabBtn, 7)
+local seaTabBtn     = makeTab("THE SEA",     0.00, 8,  0.25, -8)
+local attackTabBtn  = makeTab("FAST ATTACK", 0.25, 2,  0.25, -6)
+local pvpTabBtn     = makeTab("PVP",         0.50, -2, 0.25, -6)
+local qualityTabBtn = makeTab("Quality",     0.75, -6, 0.25, -2)
 
 local seaPage = Instance.new("Frame")
 seaPage.Size = UDim2.new(1, -24, 1, -54)
@@ -145,6 +141,12 @@ attackPage.Size = UDim2.new(1, -24, 1, -54)
 attackPage.Position = UDim2.new(0, 12, 0, 48)
 attackPage.BackgroundTransparency = 1
 attackPage.Parent = mainFrame
+
+local pvpPage = Instance.new("Frame")
+pvpPage.Size = UDim2.new(1, -24, 1, -54)
+pvpPage.Position = UDim2.new(0, 12, 0, 48)
+pvpPage.BackgroundTransparency = 1
+pvpPage.Parent = mainFrame
 
 local qualityPage = Instance.new("Frame")
 qualityPage.Size = UDim2.new(1, -24, 1, -54)
@@ -328,6 +330,38 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     end
 )
 
+-- PVP: Aimbot + Silent (360)
+local silentBtn = makeToggle(pvpPage, "Silent (360): ON", 0, 38, 13, state.silentAim)
+local camAimBtn = makeToggle(pvpPage, "Cam Lock: OFF", 44, 34, 12, state.camAimbot)
+local pvpTeamBtn = makeToggle(pvpPage, "Team Check: OFF", 84, 34, 12, state.pvpTeamCheck)
+local pvpPartBtn = makeToggle(pvpPage, "Target: Head", 124, 34, 12, false)
+pvpPartBtn.TextColor3 = Color3.fromRGB(160, 220, 255)
+pvpPartBtn.BackgroundColor3 = Color3.fromRGB(24, 34, 48)
+
+local pvpDistLbl
+pvpDistLbl = makeStepper(pvpPage, "Max Dist: 250", 168,
+    function()
+        state.pvpMaxDist = math.max(50, state.pvpMaxDist - 50)
+        pvpDistLbl.Text = "Max Dist: " .. state.pvpMaxDist
+    end,
+    function()
+        state.pvpMaxDist = math.min(1000, state.pvpMaxDist + 50)
+        pvpDistLbl.Text = "Max Dist: " .. state.pvpMaxDist
+    end
+)
+
+local pvpSmoothLbl
+pvpSmoothLbl = makeStepper(pvpPage, "Smooth: 0.25", 206,
+    function()
+        state.pvpSmoothness = math.max(0.05, tonumber(string.format("%.2f", state.pvpSmoothness - 0.05)))
+        pvpSmoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness)
+    end,
+    function()
+        state.pvpSmoothness = math.min(1.00, tonumber(string.format("%.2f", state.pvpSmoothness + 0.05)))
+        pvpSmoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness)
+    end
+)
+
 -- Quality: Anti-Lag
 local antiLagBtn = makeToggle(qualityPage, "Anti-Lag: OFF", 8, 44, 13, false)
 
@@ -370,8 +404,9 @@ end)
 
 local function refreshTabs()
     local tab = state.activeTab
-    seaPage.Visible = (tab == "THE SEA")
-    attackPage.Visible = (tab == "FAST ATTACK")
+    seaPage.Visible     = (tab == "THE SEA")
+    attackPage.Visible  = (tab == "FAST ATTACK")
+    pvpPage.Visible     = (tab == "PVP")
     qualityPage.Visible = (tab == "Quality")
 
     local function styleTab(btn, active)
@@ -379,15 +414,17 @@ local function refreshTabs()
         btn.TextColor3 = active and Color3.fromRGB(255, 90, 105) or Color3.fromRGB(150, 150, 150)
     end
 
-    styleTab(seaTabBtn, tab == "THE SEA")
-    styleTab(attackTabBtn, tab == "FAST ATTACK")
+    styleTab(seaTabBtn,     tab == "THE SEA")
+    styleTab(attackTabBtn,  tab == "FAST ATTACK")
+    styleTab(pvpTabBtn,     tab == "PVP")
     styleTab(qualityTabBtn, tab == "Quality")
 end
 refreshTabs()
 
-seaTabBtn.MouseButton1Click:Connect(function() state.activeTab = "THE SEA"; refreshTabs() end)
-attackTabBtn.MouseButton1Click:Connect(function() state.activeTab = "FAST ATTACK"; refreshTabs() end)
-qualityTabBtn.MouseButton1Click:Connect(function() state.activeTab = "Quality"; refreshTabs() end)
+seaTabBtn.MouseButton1Click:Connect(function()     state.activeTab = "THE SEA";     refreshTabs() end)
+attackTabBtn.MouseButton1Click:Connect(function()  state.activeTab = "FAST ATTACK"; refreshTabs() end)
+pvpTabBtn.MouseButton1Click:Connect(function()     state.activeTab = "PVP";         refreshTabs() end)
+qualityTabBtn.MouseButton1Click:Connect(function() state.activeTab = "Quality";     refreshTabs() end)
 
 -- سحب الأيقونة
 local dragging, dragInput, dragStart, startPos, moved
@@ -442,6 +479,23 @@ end)
 faceBtn.MouseButton1Click:Connect(function()
     state.autoFace = not state.autoFace
     styleToggle(faceBtn, state.autoFace, "Auto-Face NPC: ON", "Auto-Face NPC: OFF")
+end)
+
+silentBtn.MouseButton1Click:Connect(function()
+    state.silentAim = not state.silentAim
+    styleToggle(silentBtn, state.silentAim, "Silent (360): ON", "Silent (360): OFF")
+end)
+camAimBtn.MouseButton1Click:Connect(function()
+    state.camAimbot = not state.camAimbot
+    styleToggle(camAimBtn, state.camAimbot, "Cam Lock: ON", "Cam Lock: OFF")
+end)
+pvpTeamBtn.MouseButton1Click:Connect(function()
+    state.pvpTeamCheck = not state.pvpTeamCheck
+    styleToggle(pvpTeamBtn, state.pvpTeamCheck, "Team Check: ON", "Team Check: OFF")
+end)
+pvpPartBtn.MouseButton1Click:Connect(function()
+    state.pvpTargetPart = (state.pvpTargetPart == "Head") and "HumanoidRootPart" or "Head"
+    pvpPartBtn.Text = "Target: " .. (state.pvpTargetPart == "Head" and "Head" or "Body")
 end)
 
 -- منصة الماء
@@ -591,6 +645,99 @@ local function doAttack(targets, tool)
     end
 
     clickTool(tool)
+end
+
+-- أقرب لاعب حي لـ PVP Aimbot (360 درجة)
+local function getClosestPvpTarget()
+    local myChar = player.Character
+    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    if not myRoot then return nil end
+
+    local closestPart = nil
+    local shortestDist = state.pvpMaxDist
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player and plr.Character then
+            if state.pvpTeamCheck and plr.Team == player.Team then
+                continue
+            end
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            local part = plr.Character:FindFirstChild(state.pvpTargetPart)
+                or plr.Character:FindFirstChild("HumanoidRootPart")
+            if hum and hum.Health > 0 and part then
+                local dist = (myRoot.Position - part.Position).Magnitude
+                if dist < shortestDist then
+                    shortestDist = dist
+                    closestPart = part
+                end
+            end
+        end
+    end
+
+    return closestPart
+end
+
+RunService.RenderStepped:Connect(function(dt)
+    camera = Workspace.CurrentCamera
+    currentPvpTarget = getClosestPvpTarget()
+
+    if state.camAimbot and camera and currentPvpTarget and currentPvpTarget.Parent then
+        local targetCF = CFrame.new(camera.CFrame.Position, currentPvpTarget.Position)
+        local alpha = math.clamp(state.pvpSmoothness * (dt * 60), 0, 1)
+        camera.CFrame = camera.CFrame:Lerp(targetCF, alpha)
+    end
+end)
+
+-- توجيه الرمي للهدف في PVP حتى لو وراك (يعتمد على دعم hookmetamethod في المُنفِّذ)
+do
+    local function isNoise(self)
+        local n = self.Name
+        return string.find(n, "Analytics", 1, true)
+            or string.find(n, "HumanoidActivity", 1, true)
+            or string.find(n, "Ping", 1, true)
+            or string.find(n, "Telemetry", 1, true)
+            or n == "Location"
+    end
+
+    if hookmetamethod and getnamecallmethod then
+        local oldNamecall
+        oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+            local method = getnamecallmethod()
+
+            if state.silentAim and currentPvpTarget and currentPvpTarget.Parent then
+                local targetPos = currentPvpTarget.Position
+
+                if (method == "FireServer" or method == "InvokeServer") and not isNoise(self) then
+                    local args = { ... }
+                    local cam = Workspace.CurrentCamera
+                    local modified = false
+
+                    for i = 1, #args do
+                        local v = args[i]
+                        local t = typeof(v)
+                        if t == "CFrame" then
+                            args[i] = CFrame.new(v.Position, targetPos)
+                            modified = true
+                        elseif t == "Vector3" then
+                            if cam and v.Magnitude > 0.5 and v.Magnitude < 1.5 then
+                                args[i] = (targetPos - cam.CFrame.Position).Unit
+                                modified = true
+                            elseif v.Magnitude > 5 then
+                                args[i] = targetPos
+                                modified = true
+                            end
+                        end
+                    end
+
+                    if modified then
+                        return oldNamecall(self, table.unpack(args))
+                    end
+                end
+            end
+
+            return oldNamecall(self, ...)
+        end)
+    end
 end
 
 RunService.Heartbeat:Connect(function()
