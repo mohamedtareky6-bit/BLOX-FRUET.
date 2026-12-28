@@ -1,174 +1,596 @@
---[[ Protected by Lua Guard ]]
+-- ZEZ Blox Fruits Script (Instant Boot + Hamo PlayerESP Unlimited Range + No Fruit FastAttack + Sliders + Per-Slider Restart + Ultra-Lite + Tiny Icon + Walk on Water ON + YAS/NO Unload)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
 
-( function (...) local Players = game:GetService("\080\108\097\121\101\114\115") local ReplicatedStorage = game:GetService("\082\101\112\108\105\099\097\116\101\100\083\116\111\114\097\103\101") local RunService = game:GetService("\082\117\110\083\101\114\118\105\099\101") local UserInputService = game:GetService("\085\115\101\114\073\110\112\117\116\083\101\114\118\105\099\101") local _lllIIllIll = game:GetService("\087\111\114\107\115\112\097\099\101") local Lighting = game:GetService("\076\105\103\104\116\105\110\103") local _IllIlIIIIl = Players.LocalPlayer local _IIIllIIllI = _lllIIllIll.CurrentCamera local _lllllllllI = nil pcall( function () _lllllllllI = game:GetService("\086\105\114\116\117\097\108\073\110\112\117\116\077\097\110\097\103\101\114") end
- ) local _IIlllllIll, ICON_SIZE = 0x258, 0x2C local _llIlIllllI, connections = false, {} local function _IllIIllIll(_IIlIlIIlII) connections[#connections + 0x1] = _IIlIlIIlII; return _IIlIlIIlII end
- local _IlIIlIIlll = { fastAttack = false, autoProximity = true, multiTarget = true, autoFace = false, walkOnWater = true, boatSpeedEnabled = false, boatSpeed = 0x78, AntiLagUsed = false, attackDelay = 0.06, attackRange = 0x4B, maxTargets = 0xC, activeTab = "\080\086\080", silentAim = true, camAimbot = false, pvpTeamCheck = false, espPlayers = false, pvpMaxDist = 0xFA, pvpSmoothness = 0.25, pvpTargetPart = "\072\101\097\100" } local _IIIIIIlIlI, lastPvpScan, lastBoatScan, lastEspScan = 0x0, 0x0, 0x0, 0x0 local _IIllIlllll, currentPvpTarget, cachedBoatSeat = 0x0, nil, nil local _lIllIIlIlI = { "\098\111\109\098", "\115\112\105\107\101", "\099\104\111\112", "\115\112\114\105\110\103", "\107\105\108", "\115\112\105\110", "\098\105\114\100", "\115\109\111\107\101", "\102\108\097\109\101", "\105\099\101", "\115\097\110\100", "\100\097\114\107", "\100\105\097\109\111\110\100", "\108\105\103\104\116", "\114\117\098\098\101\114", "\098\097\114\114\105\101\114", "\109\097\103\109\097", "\113\117\097\107\101", "\098\117\100\100\104\097", "\108\111\118\101", "\115\112\105\100\101\114", "\115\111\117\110\100", "\112\104\111\101\110\105\120", "\112\111\114\116\097\108", "\114\117\109\098\108\101", "\112\097\105\110", "\098\108\105\122\122\097\114\100", "\103\114\097\118\105\116\121", "\109\097\109\109\111\116\104", "\116\114\101\120", "\100\111\117\103\104", "\115\104\097\100\111\119", "\118\101\110\111\109", "\099\111\110\116\114\111\108", "\103\097\115", "\115\112\105\114\105\116", "\108\101\111\112\097\114\100", "\107\105\116\115\117\110\101", "\121\101\116\105", "\100\114\097\103\111\110" } local function _IIlIlIllIl(_lIIIIlIIll) if not _lIIIIlIIll or not _lIIIIlIIll:IsA("\084\111\111\108") then return false end
- if _lIIIIlIIll:GetAttribute("\070\114\117\105\116\078\097\109\101") ~= nil or _lIIIIlIIll:GetAttribute("\073\115\070\114\117\105\116") == true then return true end
- local _IllIIIIlII = string.lower(_lIIIIlIIll.Name) if string.find(_IllIIIIlII, "\102\114\117\105\116", 0x1, true) then return true end
- for _, fname in ipairs(_lIllIIlIlI) do if string.find(_IllIIIIlII, fname, 0x1, true) and not string.find(_IllIIIIlII, "\116\097\108\111\110", 0x1, true) and not string.find(_IllIIIIlII, "\115\116\111\114\109", 0x1, true) then return true end
- end
- return false end
- local function _lIllIIIlll() if type(gethui) == "\102\117\110\099\116\105\111\110" then local _lIIlIlllIl, h = pcall(gethui) if _lIIlIlllIl and h then return h end
- end
- return _IllIlIIIIl:FindFirstChildOfClass("\080\108\097\121\101\114\071\117\105") or _IllIlIIIIl:WaitForChild("\080\108\097\121\101\114\071\117\105", 0x5) end
- local _IIIIlIllll = _lIllIIIlll() pcall( function () for _, _IllIlIIlIl in ipairs({ "\090\101\122\070\097\115\116\065\116\116\097\099\107\071\117\105", "\075\105\110\103\070\097\115\116\065\116\116\097\099\107\071\117\105" }) do if _IIIIlIllll then local _IlIlllIIll = _IIIIlIllll:FindFirstChild(_IllIlIIlIl) if _IlIlllIIll then _IlIlllIIll:Destroy() end
- end
- local _lllIIlIIlI = _IllIlIIIIl:FindFirstChildOfClass("\080\108\097\121\101\114\071\117\105") if _lllIIlIIlI then local _IlIlllIIll = _lllIIlIIlI:FindFirstChild(_IllIlIIlIl) if _IlIlllIIll then _IlIlllIIll:Destroy() end
- end
- end
- local _lIIlllIllI = _lllIIllIll:FindFirstChild("\075\105\110\103\087\097\116\101\114\080\108\097\116\102\111\114\109") if _lIIlllIllI then _lIIlllIllI:Destroy() end
- end
- ) local _IIIllIlllI = Instance.new("\083\099\114\101\101\110\071\117\105") _IIIllIlllI.Name, _IIIllIlllI.ResetOnSpawn, _IIIllIlllI.IgnoreGuiInset, _IIIllIlllI.DisplayOrder = "\090\101\122\070\097\115\116\065\116\116\097\099\107\071\117\105", false, true, 0xF423F _IIIllIlllI.Parent = _IIIIlIllll local function _IIIlIIllIl(i, _llIIllllII) local _IIlIlIIlII = Instance.new("\085\073\067\111\114\110\101\114"); _IIlIlIIlII.CornerRadius = UDim.new(0x0, _llIIllllII); _IIlIlIIlII.Parent = i end
- local function _IIIlIIlIlI(i, col, th, tr) local _llIlIIlllI = Instance.new("\085\073\083\116\114\111\107\101"); _llIlIIlllI.Color, _llIlIIlllI.Thickness, _llIlIIlllI.Transparency = col, th, tr or 0x0 _llIlIIlllI.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; _llIlIIlllI.Parent = i end
- local function _IllIllIlIl(btn, fn) local _IIIllllIlI = false local function _lIlIlIlllI() if _llIlIllllI or _IIIllllIlI then return end
- _IIIllllIlI = true; pcall(fn); task.defer( function () _IIIllllIlI = false end
- ) end
- btn.MouseButton1Click:Connect(_lIlIlIlllI) end
- local _IllIllIlII = Instance.new("\084\101\120\116\066\117\116\116\111\110") _IllIllIlII.Size, _IllIllIlII.Position = UDim2.fromOffset(ICON_SIZE, ICON_SIZE), UDim2.fromOffset(0x10, 0x8C) _IllIllIlII.BackgroundColor3, _IllIllIlII.TextColor3 = Color3.fromRGB(0x1C, 0x6, 0xA), Color3.fromRGB(0xFF, 0x20, 0x30) _IllIllIlII.Font, _IllIllIlII.TextSize, _IllIllIlII.Text, _IllIllIlII.BorderSizePixel = Enum.Font.SourceSansBold, 0xE, "\090\069\090", 0x0 _IllIllIlII.Parent = _IIIllIlllI; _IIIlIIllIl(_IllIllIlII, 0x7); _IIIlIIlIlI(_IllIllIlII, Color3.fromRGB(0xFF, 0x20, 0x30), 1.6, 0.05) local _llIIlllIlI = Instance.new("\070\114\097\109\101") _llIIlllIlI.Size, _llIIlllIlI.Position = UDim2.fromOffset(0x140, 0x180), UDim2.fromOffset(0x48, 0x8C) _llIIlllIlI.BackgroundColor3, _llIIlllIlI.BorderSizePixel, _llIIlllIlI.Active = Color3.fromRGB(0xC, 0xC, 0xC), 0x0, true _llIIlllIlI.Parent = _IIIllIlllI; _IIIlIIllIl(_llIIlllIlI, 0xA); _IIIlIIlIlI(_llIIlllIlI, Color3.fromRGB(0x5A, 0x14, 0x1C), 1.2) local function _IIIIlIIlIl() local _IlIIIIIIlI = (_IIIllIIllI and _IIIllIIllI.ViewportSize) or Vector2.new(0x500, 0x2D0) local _IlIIllIIlI, _llIlIIlllI = _IllIllIlII.AbsolutePosition, _IllIllIlII.AbsoluteSize local _IIIllIIllI = _IlIIllIIlI.X + _llIlIIlllI.X + 0xA if _IIIllIIllI + 0x140 > _IlIIIIIIlI.X - 0x8 then _IIIllIIllI = math.max(0x8, _IlIIllIIlI.X - 0x14A) end
- _llIIlllIlI.Position = UDim2.fromOffset(_IIIllIIllI, math.clamp(_IlIIllIIlI.Y, 0x8, math.max(0x8, _IlIIIIIIlI.Y - 0x188))) end
- task.defer(_IIIIlIIlIl) local _lIllIlllll = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lIllIlllll.Size, _lIllIlllll.Position = UDim2.fromOffset(0x1C, 0x1C), UDim2.new(0x1, -0x24, 0x0, 0x8) _lIllIlllll.BackgroundColor3, _lIllIlllll.TextColor3 = Color3.fromRGB(0x5A, 0x10, 0x18), Color3.fromRGB(0xFF, 0x82, 0x8C) _lIllIlllll.Font, _lIllIlllll.TextSize, _lIllIlllll.Text, _lIllIlllll.BorderSizePixel = Enum.Font.SourceSansBold, 0x12, "\088", 0x0 _lIllIlllll.Parent = _llIIlllIlI; _IIIlIIllIl(_lIllIlllll, 0x7) local _IlIlIIlIlI = Instance.new("\070\114\097\109\101") _IlIlIIlIlI.Size, _IlIlIIlIlI.AnchorPoint, _IlIlIIlIlI.Position = UDim2.fromOffset(0xEC, 0x84), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5) _IlIlIIlIlI.BackgroundColor3, _IlIlIIlIlI.BorderSizePixel, _IlIlIIlIlI.Active, _IlIlIIlIlI.Visible = Color3.fromRGB(0x16, 0xC, 0xE), 0x0, true, false _IlIlIIlIlI.Parent = _llIIlllIlI; _IIIlIIllIl(_IlIlIIlIlI, 0xA); _IIIlIIlIlI(_IlIlIIlIlI, Color3.fromRGB(0xC8, 0x28, 0x3C), 1.5) local _IlllllIIll = Instance.new("\084\101\120\116\076\097\098\101\108") _IlllllIIll.Size, _IlllllIIll.Position, _IlllllIIll.BackgroundTransparency = UDim2.new(0x1, -0x10, 0x0, 0x30), UDim2.fromOffset(0x8, 0xA), 0x1 _IlllllIIll.Text, _IlllllIIll.TextColor3, _IlllllIIll.TextWrapped = "\082\101\109\111\118\101\032\115\099\114\105\112\116\032\038\032\100\105\115\097\098\108\101\032\097\108\108\063", Color3.fromRGB(0xF5, 0xF5, 0xF5), true _IlllllIIll.Font, _IlllllIIll.TextSize = Enum.Font.SourceSansBold, 0x10; _IlllllIIll.Parent = _IlIlIIlIlI local function _lllIIlIllI(txt, xScale, col, txtCol, fn) local _lllllIIlII = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lllllIIlII.Size, _lllllIIlII.Position = UDim2.new(0.42, 0x0, 0x0, 0x26), UDim2.new(xScale, 0x0, 0x1, -0x32) _lllllIIlII.BackgroundColor3, _lllllIIlII.TextColor3, _lllllIIlII.Text, _lllllIIlII.BorderSizePixel = col, txtCol, txt, 0x0 _lllllIIlII.Font, _lllllIIlII.TextSize = Enum.Font.SourceSansBold, 0x10; _lllllIIlII.Parent = _IlIlIIlIlI; _IIIlIIllIl(_lllllIIlII, 0x8); _IllIllIlIl(_lllllIIlII, fn) end
- local _IlIIllIlII, pages = {}, {} local _lIllIIlIll = { "\084\072\069\032\083\069\065", "\070\065\083\084\032\065\084\084\065\067\075", "\080\086\080", "\081\117\097\108\105\116\121" } for idx, name in ipairs(_lIllIIlIll) do local _lllllIIlII = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lllllIIlII.Size, _lllllIIlII.Position = UDim2.new(0.25, -0x6, 0x0, 0x1E), UDim2.new((idx - 0x1) * 0.25, 0x6, 0x0, 0x2A) _lllllIIlII.Font, _lllllIIlII.TextSize, _lllllIIlII.Text, _lllllIIlII.BorderSizePixel = Enum.Font.SourceSansBold, 0xC, name, 0x0 _lllllIIlII.Parent = _llIIlllIlI; _IIIlIIllIl(_lllllIIlII, 0x7); _IlIIllIlII[name] = _lllllIIlII local _IlIIllIIlI = Instance.new("\070\114\097\109\101") _IlIIllIIlI.Size, _IlIIllIIlI.Position, _IlIIllIIlI.BackgroundTransparency = UDim2.new(0x1, -0x18, 0x1, -0x54), UDim2.fromOffset(0xC, 0x4E), 0x1 _IlIIllIIlI.Parent = _llIIlllIlI; pages[name] = _IlIIllIIlI end
- local function _llllIIIlll(btn, _llIIlIllII, txt) btn.Text = txt .. (_llIIlIllII and "\058\032\079\078" or "\058\032\079\070\070") btn.TextColor3 = _llIIlIllII and Color3.fromRGB(0x5A, 0xFF, 0x8C) or Color3.fromRGB(0xFF, 0x5A, 0x5A) btn.BackgroundColor3 = _llIIlIllII and Color3.fromRGB(0x14, 0x2A, 0x1C) or Color3.fromRGB(0x1C, 0x1C, 0x1C) end
- local function _lIIIllIlII(parent, baseTxt, y, h, size, _llIIlIllII, onClick) local _lllllIIlII = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lllllIIlII.Size, _lllllIIlII.Position, _lllllIIlII.Font, _lllllIIlII.TextSize, _lllllIIlII.BorderSizePixel = UDim2.new(0x1, 0x0, 0x0, h), UDim2.fromOffset(0x0, y), Enum.Font.SourceSansBold, size, 0x0 _lllllIIlII.Parent = parent; _IIIlIIllIl(_lllllIIlII, 0x8); _llllIIIlll(_lllllIIlII, _llIIlIllII, baseTxt); _IllIllIlIl(_lllllIIlII, function () onClick(_lllllIIlII) end
- ); return _lllllIIlII end
- local function _IIIlllIlII(parent, y, h, minVal, maxVal, step, initialVal, formatFn, onChange) local _IlllIlIIll = 0x3A local _lIlllIIIll = Instance.new("\070\114\097\109\101") _lIlllIIIll.Size, _lIlllIIIll.Position, _lIlllIIIll.BackgroundColor3, _lIlllIIIll.BorderSizePixel = UDim2.new(0x1, -(_IlllIlIIll + 0x6), 0x0, h), UDim2.fromOffset(0x0, y), Color3.fromRGB(0x14, 0x14, 0x14), 0x0 _lIlllIIIll.Parent = parent; _IIIlIIllIl(_lIlllIIIll, 0x8); _IIIlIIlIlI(_lIlllIIIll, Color3.fromRGB(0x37, 0x37, 0x37), 0x1) local _llllllllll = Instance.new("\084\101\120\116\066\117\116\116\111\110") _llllllllll.Size, _llllllllll.Position, _llllllllll.BackgroundColor3, _llllllllll.TextColor3, _llllllllll.BorderSizePixel = UDim2.fromOffset(_IlllIlIIll, h), UDim2.new(0x1, -_IlllIlIIll, 0x0, y), Color3.fromRGB(0x26, 0x12, 0x16), Color3.fromRGB(0xFF, 0xA5, 0xAF), 0x0 _llllllllll.Font, _llllllllll.TextSize, _llllllllll.Text = Enum.Font.SourceSansBold, 0xC, "\082\101\115\116\097\114\116" _llllllllll.Parent = parent; _IIIlIIllIl(_llllllllll, 0x8); _IIIlIIlIlI(_llllllllll, Color3.fromRGB(0x78, 0x23, 0x2D), 0x1) local _IIIlllIlIl = Instance.new("\084\101\120\116\076\097\098\101\108") _IIIlllIlIl.Size, _IIIlllIlIl.Position, _IIIlllIlIl.BackgroundTransparency = UDim2.new(0x1, -0x10, 0x0, 0x14), UDim2.fromOffset(0x8, 0x4), 0x1 _IIIlllIlIl.Text, _IIIlllIlIl.TextColor3, _IIIlllIlIl.Font, _IIIlllIlIl.TextSize, _IIIlllIlIl.TextXAlignment = formatFn(initialVal), Color3.fromRGB(0xF5, 0xF5, 0xF5), Enum.Font.SourceSansBold, 0xE, Enum.TextXAlignment.Left _IIIlllIlIl.Parent = _lIlllIIIll local _lIlIIIlIIl = Instance.new("\084\101\120\116\066\117\116\116\111\110") _lIlIIIlIIl.Size, _lIlIIIlIIl.Position, _lIlIIIlIIl.BackgroundTransparency, _lIlIIIlIIl.Text, _lIlIIIlIIl.AutoButtonColor = UDim2.new(0x1, -0x10, 0x0, h - 0x1A), UDim2.fromOffset(0x8, 0x18), 0x1, "", false _lIlIIIlIIl.Parent = _lIlllIIIll local _IlllIlllIl = Instance.new("\070\114\097\109\101") _IlllIlllIl.Size, _IlllIlllIl.Position, _IlllIlllIl.BackgroundColor3, _IlllIlllIl.BorderSizePixel = UDim2.new(0x1, 0x0, 0x0, 0xC), UDim2.new(0x0, 0x0, 0.5, -0x6), Color3.fromRGB(0x26, 0x26, 0x26), 0x0 _IlllIlllIl.Parent = _lIlIIIlIIl; _IIIlIIllIl(_IlllIlllIl, 0x6) local _lIIIIlIllI = math.clamp((initialVal - minVal) / (maxVal - minVal), 0x0, 0x1) local _lIlIIlIlIl = Instance.new("\070\114\097\109\101") _lIlIIlIlIl.Size, _lIlIIlIlIl.BackgroundColor3, _lIlIIlIlIl.BorderSizePixel = UDim2.new(_lIIIIlIllI, 0x0, 0x1, 0x0), Color3.fromRGB(0xFF, 0x24, 0x36), 0x0 _lIlIIlIlIl.Parent = _IlllIlllIl; _IIIlIIllIl(_lIlIIlIlIl, 0x6) local _lllIlIllll = Instance.new("\070\114\097\109\101") _lllIlIllll.Size, _lllIlIllll.AnchorPoint, _lllIlIllll.Position = UDim2.fromOffset(0x12, 0x14), Vector2.new(0.5, 0.5), UDim2.new(_lIIIIlIllI, 0x0, 0.5, 0x0) _lllIlIllll.BackgroundColor3, _lllIlIllll.BorderSizePixel = Color3.new(0x1, 0x1, 0x1), 0x0; _lllIlIllll.Parent = _IlllIlllIl; _IIIlIIllIl(_lllIlIllll, 0x5) local function _lIlIllIIIl(val) local _IIIlllllIl = math.floor((val - minVal) / step + 0.5) * step + minVal _IIIlllllIl = math.clamp(tonumber(string.format("\037\046\052\102", _IIIlllllIl)), minVal, maxVal) local _IllIlIIlII = (_IIIlllllIl - minVal) / (maxVal - minVal) _lIlIIlIlIl.Size = UDim2.new(_IllIlIIlII, 0x0, 0x1, 0x0) _lllIlIllll.Position = UDim2.new(_IllIlIIlII, 0x0, 0.5, 0x0) _IIIlllIlIl.Text = formatFn(_IIIlllllIl) onChange(_IIIlllllIl) end
- _IllIllIlIl(_llllllllll, function () _lIlIllIIIl(initialVal) end
- ) local _IIIlllllII = false local function _IIlIIlIlIl(posX) if _IlllIlllIl.AbsoluteSize.X <= 0x0 then return end
- local _llIIllllII = math.clamp((posX - _IlllIlllIl.AbsolutePosition.X) / _IlllIlllIl.AbsoluteSize.X, 0x0, 0x1) _lIlIllIIIl(minVal + _llIIllllII * (maxVal - minVal)) end
- _lIlIIIlIIl.InputBegan:Connect( function (i) if not _llIlIllllI and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then _IIIlllllII = true _IIlIIlIlIl(i.Position.X) end
- end
- ) _IllIIllIll(UserInputService.InputChanged:Connect( function (i) if not _llIlIllllI and _IIIlllllII and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then _IIlIIlIlIl(i.Position.X) end
- end
- )) _IllIIllIll(UserInputService.InputEnded:Connect( function (i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then _IIIlllllII = false end
- end
- )) return _IIIlllIlIl, _lIlIllIIIl end
- local function _IlIllIlIII() local _IIlIIIlIlI = not _IlIlIIlIlI.Visible for name, _IlIIllIIlI in pairs(pages) do local _llIIlIllII = (_IlIIlIIlll.activeTab == name) _IlIIllIIlI.Visible, _IlIIllIlII[name].BackgroundColor3, _IlIIllIlII[name].TextColor3 = _IIlIIIlIlI and _llIIlIllII, _llIIlIllII and Color3.fromRGB(0x44, 0x10, 0x18) or Color3.fromRGB(0x14, 0x14, 0x14), _llIIlIllII and Color3.fromRGB(0xFF, 0x5A, 0x69) or Color3.fromRGB(0x96, 0x96, 0x96) end
- end
- _IlIllIlIII() for name, _IllIlIIIII in pairs(_IlIIllIlII) do _IllIllIlIl(_IllIlIIIII, function () _IlIIlIIlll.activeTab = name; _IlIllIlIII() end
- ) end
- local _lllIIIIIll = pages["\084\072\069\032\083\069\065"] _IIIlllIlII(_lllIIIIIll, 0x4, 0x4A, 0x0, _IIlllllIll, 0x1, _IlIIlIIlll.boatSpeed, function (_IllIIlIlIl) return string.format("\066\111\097\116\032\083\112\101\101\100\058\032\037\100\032\047\032\037\100", _IllIIlIlIl, _IIlllllIll) end
- , function (_IllIIlIlIl) _IlIIlIIlll.boatSpeed = _IllIIlIlIl end
- ) _lIIIllIlII(_lllIIIIIll, "\087\097\108\107\032\111\110\032\087\097\116\101\114", 0x5C, 0x2C, 0xF, _IlIIlIIlll.walkOnWater, function (_lllllIIlII) _IlIIlIIlll.walkOnWater = not _IlIIlIIlll.walkOnWater; _llllIIIlll(_lllllIIlII, _IlIIlIIlll.walkOnWater, "\087\097\108\107\032\111\110\032\087\097\116\101\114") end
- ) _lIIIllIlII(_lllIIIIIll, "\066\111\097\116\032\083\112\101\101\100", 0x94, 0x2C, 0xF, _IlIIlIIlll.boatSpeedEnabled, function (_lllllIIlII) _IlIIlIIlll.boatSpeedEnabled = not _IlIIlIIlll.boatSpeedEnabled; _llllIIIlll(_lllllIIlII, _IlIIlIIlll.boatSpeedEnabled, "\066\111\097\116\032\083\112\101\101\100") end
- ) local _IIIIlllIll = pages["\070\065\083\084\032\065\084\084\065\067\075"] _lIIIllIlII(_IIIIlllIll, "\070\097\115\116\032\065\116\116\097\099\107", 0x0, 0x24, 0xF, _IlIIlIIlll.fastAttack, function (_lllllIIlII) _IlIIlIIlll.fastAttack = not _IlIIlIIlll.fastAttack; _llllIIIlll(_lllllIIlII, _IlIIlIIlll.fastAttack, "\070\097\115\116\032\065\116\116\097\099\107") end
- ) _lIIIllIlII(_IIIIlllIll, "\077\117\108\116\105\045\084\097\114\103\101\116\032\065\108\108", 0x2A, 0x1E, 0xE, _IlIIlIIlll.multiTarget, function (_lllllIIlII) _IlIIlIIlll.multiTarget = not _IlIIlIIlll.multiTarget; _llllIIIlll(_lllllIIlII, _IlIIlIIlll.multiTarget, "\077\117\108\116\105\045\084\097\114\103\101\116\032\065\108\108") end
- ) _lIIIllIlII(_IIIIlllIll, "\065\117\116\111\032\111\110\032\080\114\111\120\105\109\105\116\121", 0x4E, 0x1E, 0xE, _IlIIlIIlll.autoProximity, function (_lllllIIlII) _IlIIlIIlll.autoProximity = not _IlIIlIIlll.autoProximity; _llllIIIlll(_lllllIIlII, _IlIIlIIlll.autoProximity, "\065\117\116\111\032\111\110\032\080\114\111\120\105\109\105\116\121") end
- ) _lIIIllIlII(_IIIIlllIll, "\065\117\116\111\045\070\097\099\101\032\078\080\067", 0x72, 0x1E, 0xE, _IlIIlIIlll.autoFace, function (_lllllIIlII) _IlIIlIIlll.autoFace = not _IlIIlIIlll.autoFace; _llllIIIlll(_lllllIIlII, _IlIIlIIlll.autoFace, "\065\117\116\111\045\070\097\099\101\032\078\080\067") end
- ) _IIIlllIlII(_IIIIlllIll, 0x98, 0x3E, 0.02, 0.50, 0.01, _IlIIlIIlll.attackDelay, function (_IllIIlIlIl) return string.format("\065\116\116\097\099\107\032\068\101\108\097\121\058\032\037\046\050\102\115\032\047\032\048\046\053\048\115", _IllIIlIlIl) end
- , function (_IllIIlIlIl) _IlIIlIIlll.attackDelay = _IllIIlIlIl end
- ) _IIIlllIlII(_IIIIlllIll, 0xDE, 0x3E, 0xA, 0x12C, 0x5, _IlIIlIIlll.attackRange, function (_IllIIlIlIl) return string.format("\065\116\116\097\099\107\032\082\097\110\103\101\058\032\037\100\032\047\032\051\048\048", _IllIIlIlIl) end
- , function (_IllIIlIlIl) _IlIIlIIlll.attackRange = _IllIIlIlIl end
- ) local function _IIlIlIIIll(character) if not character then return nil end
- return character:FindFirstChild("\085\112\112\101\114\084\111\114\115\111") or character:FindFirstChild("\084\111\114\115\111") or character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") or character:FindFirstChild("\072\101\097\100") end
- local function _IIlIIlIlll(plr) local _IllIlIIIII = plr.Team and string.lower(plr.Team.Name) or "" return string.find(_IllIlIIIII, "\109\097\114\105\110\101", 0x1, true) and Color3.fromRGB(0x38, 0xDA, 0xFF) or Color3.fromRGB(0xFF, 0x2A, 0x55) end
- local function _IIIIllIIIl() for _, plr in ipairs(Players:GetPlayers()) do local _lllIlIIlll = plr.Character and _IIlIlIIIll(plr.Character) local _lllIIllIll = _lllIlIIlll and _lllIlIIlll:FindFirstChild("\072\097\109\111\080\108\097\121\101\114\069\083\080") if _lllIIllIll then pcall( function () _lllIIllIll:Destroy() end
- ) end
- end
- end
- local function _IlllIIIIll(myRoot) if _llIlIllllI or not _IlIIlIIlll.espPlayers then _IIIIllIIIl(); return end
- for _, plr in ipairs(Players:GetPlayers()) do if plr ~= _IllIlIIIIl and plr.Character then local _lllIlIIlll = _IIlIlIIIll(plr.Character) local _IIIIIIllIl = plr.Character:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") local _lIIIIllIll = _IlIIlIIlll.pvpTeamCheck and plr.Team == _IllIlIIIIl.Team if _lllIlIIlll and _IIIIIIllIl and _IIIIIIllIl.Health > 0x0 and not _lIIIIllIll then local _lIIIIlllIl = _lllIlIIlll:FindFirstChild("\072\097\109\111\080\108\097\121\101\114\069\083\080") if not _lIIIIlllIl then _lIIIIlllIl = Instance.new("\066\105\108\108\098\111\097\114\100\071\117\105") _lIIIIlllIl.Name, _lIIIIlllIl.Adornee, _lIIIIlllIl.Size, _lIIIIlllIl.StudsOffset, _lIIIIlllIl.AlwaysOnTop, _lIIIIlllIl.MaxDistance = "\072\097\109\111\080\108\097\121\101\114\069\083\080", _lllIlIIlll, UDim2.new(0x0, 0xDC, 0x0, 0x28), Vector3.new(0x0, 2.7, 0x0), true, math.huge _lIIIIlllIl.Parent = _lllIlIIlll local _IIIlllIlIl = Instance.new("\084\101\120\116\076\097\098\101\108") _IIIlllIlIl.Name, _IIIlllIlIl.Size, _IIIlllIlIl.BackgroundTransparency, _IIIlllIlIl.TextStrokeTransparency, _IIIlllIlIl.Font, _IIIlllIlIl.TextSize = "\076\097\098\101\108", UDim2.new(0x1, 0x0, 0x1, 0x0), 0x1, 0.2, Enum.Font.Code, 0xD _IIIlllIlIl.Parent = _lIIIIlllIl else _lIIIIlllIl.MaxDistance = math.huge end
- local _IIIlllIlIl = _lIIIIlllIl:FindFirstChild("\076\097\098\101\108") if _IIIlllIlIl then _IIIlllIlIl.TextColor3 = _IIlIIlIlll(plr) if myRoot then local _IlIIlIlllI = math.floor((myRoot.Position - _lllIlIIlll.Position).Magnitude) _IIIlllIlIl.Text = string.format("\062\091\032\037\115\032\124\032\037\100\109\032\093", plr.Name, _IlIIlIlllI) else _IIIlllIlIl.Text = string.format("\062\091\032\037\115\032\093", plr.Name) end
- end
- elseif _lllIlIIlll and _lllIlIIlll:FindFirstChild("\072\097\109\111\080\108\097\121\101\114\069\083\080") then pcall( function () _lllIlIIlll.HamoPlayerESP:Destroy() end
- ) end
- end
- end
- end
- _IllIIllIll(Players.PlayerRemoving:Connect( function (plr) local _lllIlIIlll = plr.Character and _IIlIlIIIll(plr.Character) if _lllIlIIlll and _lllIlIIlll:FindFirstChild("\072\097\109\111\080\108\097\121\101\114\069\083\080") then pcall( function () _lllIlIIlll.HamoPlayerESP:Destroy() end
- ) end
- end
- )) local _lllllIllll = pages["\080\086\080"] _lIIIllIlII(_lllllIllll, "\083\105\108\101\110\116\032\040\051\054\048\041", 0x0, 0x1E, 0xE, _IlIIlIIlll.silentAim, function (_lllllIIlII) _IlIIlIIlll.silentAim = not _IlIIlIIlll.silentAim; _llllIIIlll(_lllllIIlII, _IlIIlIIlll.silentAim, "\083\105\108\101\110\116\032\040\051\054\048\041") end
- ) _lIIIllIlII(_lllllIllll, "\067\097\109\032\076\111\099\107", 0x22, 0x1C, 0xD, _IlIIlIIlll.camAimbot, function (_lllllIIlII) _IlIIlIIlll.camAimbot = not _IlIIlIIlll.camAimbot; _llllIIIlll(_lllllIIlII, _IlIIlIIlll.camAimbot, "\067\097\109\032\076\111\099\107") end
- ) _lIIIllIlII(_lllllIllll, "\069\083\080\032\080\108\097\121\101\114\115", 0x42, 0x1C, 0xD, _IlIIlIIlll.espPlayers, function (_lllllIIlII) _IlIIlIIlll.espPlayers = not _IlIIlIIlll.espPlayers; _llllIIIlll(_lllllIIlII, _IlIIlIIlll.espPlayers, "\069\083\080\032\080\108\097\121\101\114\115") if not _IlIIlIIlll.espPlayers then _IIIIllIIIl() else pcall(_IlllIIIIll, _IllIlIIIIl.Character and _IllIlIIIIl.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116")) end
- end
- ) _lIIIllIlII(_lllllIllll, "\084\101\097\109\032\067\104\101\099\107", 0x62, 0x1C, 0xD, _IlIIlIIlll.pvpTeamCheck, function (_lllllIIlII) _IlIIlIIlll.pvpTeamCheck = not _IlIIlIIlll.pvpTeamCheck; _llllIIIlll(_lllllIIlII, _IlIIlIIlll.pvpTeamCheck, "\084\101\097\109\032\067\104\101\099\107") end
- ) local _IIIllllIII = _lIIIllIlII(_lllllIllll, "\084\097\114\103\101\116\058\032\072\101\097\100", 0x82, 0x1C, 0xD, false, function (_lllllIIlII) _IlIIlIIlll.pvpTargetPart = (_IlIIlIIlll.pvpTargetPart == "\072\101\097\100") and "\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116" or "\072\101\097\100" _lllllIIlII.Text = "\084\097\114\103\101\116\058\032" .. (_IlIIlIIlll.pvpTargetPart == "\072\101\097\100" and "\072\101\097\100" or "\066\111\100\121") end
- ) _IIIllllIII.TextColor3, _IIIllllIII.BackgroundColor3 = Color3.fromRGB(0xA0, 0xDC, 0xFF), Color3.fromRGB(0x18, 0x22, 0x30) _IIIlllIlII(_lllllIllll, 0xA4, 0x3A, 0x32, 0x3E8, 0xA, _IlIIlIIlll.pvpMaxDist, function (_IllIIlIlIl) return string.format("\077\097\120\032\068\105\115\116\058\032\037\100\032\047\032\049\048\048\048", _IllIIlIlIl) end
- , function (_IllIIlIlIl) _IlIIlIIlll.pvpMaxDist = _IllIIlIlIl end
- ) _IIIlllIlII(_lllllIllll, 0xE4, 0x3A, 0.05, 1.00, 0.05, _IlIIlIIlll.pvpSmoothness, function (_IllIIlIlIl) return string.format("\083\109\111\111\116\104\058\032\037\046\050\102\032\047\032\049\046\048\048", _IllIIlIlIl) end
- , function (_IllIIlIlIl) _IlIIlIIlll.pvpSmoothness = _IllIIlIlIl end
- ) local _llIIlllllI = pages["\081\117\097\108\105\116\121"] _lIIIllIlII(_llIIlllllI, "\065\110\116\105\045\076\097\103", 0x8, 0x2C, 0xF, false, function (_lllllIIlII) if _IlIIlIIlll.AntiLagUsed then return end
- _IlIIlIIlll.AntiLagUsed = true; Lighting.GlobalShadows, Lighting.FogEnd = false, 9e9 task.spawn( function () local _lIIlIIIIIl = _lllIIllIll:GetDescendants() for i = 0x1, #_lIIlIIIIIl do local _IllIIlIlIl = _lIIlIIIIIl[i] if _IllIIlIlIl:IsA("\066\097\115\101\080\097\114\116") then _IllIIlIlIl.Material, _IllIIlIlIl.Reflectance = Enum.Material.SmoothPlastic, 0x0 elseif _IllIIlIlIl:IsA("\068\101\099\097\108") or _IllIIlIlIl:IsA("\084\101\120\116\117\114\101") then _IllIIlIlIl.Transparency = 0x1 elseif _IllIIlIlIl:IsA("\080\097\114\116\105\099\108\101\069\109\105\116\116\101\114") or _IllIIlIlIl:IsA("\084\114\097\105\108") then _IllIIlIlIl.Enabled = false end
- if i % 0x4B0 == 0x0 then task.wait() end
- end
- end
- ) _llllIIIlll(_lllllIIlII, true, "\065\110\116\105\045\076\097\103") end
- ) local _IIllIlIIII = Instance.new("\084\101\120\116\076\097\098\101\108") _IIllIlIIII.Size, _IIllIlIIII.Position, _IIllIlIIII.BackgroundColor3, _IIllIlIIII.BorderSizePixel = UDim2.new(0x1, 0x0, 0x0, 0x42), UDim2.fromOffset(0x0, 0x3E), Color3.fromRGB(0x14, 0x14, 0x14), 0x0 _IIllIlIIII.Text, _IIllIlIIII.TextWrapped, _IIllIlIIII.TextColor3, _IIllIlIIII.Font, _IIllIlIIII.TextSize = "\073\110\115\116\097\110\116\045\066\111\111\116\032\085\108\116\114\097\045\076\105\116\101\032\065\110\116\105\045\076\097\103\046", true, Color3.fromRGB(0xB9, 0xB9, 0xB9), Enum.Font.SourceSans, 0xE _IIllIlIIII.Parent = _llIIlllllI; _IIIlIIllIl(_IIllIlIIII, 0x8) local _IIllIIIllI, moved, dragStart, startPos, lastToggle = false, false, Vector2.zero, _IllIllIlII.Position, 0x0 _IllIllIlII.InputBegan:Connect( function (i) if not _llIlIllllI and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then _IIllIIIllI, moved, dragStart, startPos = true, false, Vector2.new(i.Position.X, i.Position.Y), _IllIllIlII.Position end
- end
- ) _IllIIllIll(UserInputService.InputChanged:Connect( function (i) if _llIlIllllI or not _IIllIIIllI then return end
- if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then local _IIlIIlIlll = Vector2.new(i.Position.X, i.Position.Y) - dragStart if _IIlIIlIlll.Magnitude > 0xA then moved = true end
- local _IlIIIIIIlI = (_IIIllIIllI and _IIIllIIllI.ViewportSize) or Vector2.new(0x500, 0x2D0) _IllIllIlII.Position = UDim2.fromOffset(math.clamp(startPos.X.Offset + _IIlIIlIlll.X, 0x8, math.max(0x8, _IlIIIIIIlI.X - ICON_SIZE - 0x8)), math.clamp(startPos.Y.Offset + _IIlIIlIlll.Y, 0x8, math.max(0x8, _IlIIIIIIlI.Y - ICON_SIZE - 0x8))) _IIIIlIIlIl() end
- end
- )) _IllIIllIll(UserInputService.InputEnded:Connect( function (i) if _IIllIIIllI and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then local _lllIlIIIll = not moved; _IIllIIIllI = false if _lllIlIIIll and os.clock() - lastToggle > 0.18 then lastToggle = os.clock(); _llIIlllIlI.Visible = not _llIIlllIlI.Visible if _llIIlllIlI.Visible then _IlIlIIlIlI.Visible = false; _IlIllIlIII(); _IIIIlIIlIl() end
- end
- end
- end
- )) local _IIllIIlIll = Instance.new("\080\097\114\116") _IIllIIlIll.Name, _IIllIIlIll.Size, _IIllIIlIll.Anchored, _IIllIIlIll.CanCollide, _IIllIIlIll.Transparency = "\075\105\110\103\087\097\116\101\114\080\108\097\116\102\111\114\109", Vector3.new(0x1C, 0x1, 0x1C), true, false, 0x1 _IIllIIlIll.Parent = _lllIIllIll local function _IIllIIlIlI(myRoot) local _IIlIIIlIll, bestDist = nil, _IlIIlIIlll.pvpMaxDist for _, plr in ipairs(Players:GetPlayers()) do local _llllIIIIlI = plr ~= _IllIlIIIIl and plr.Character if _llllIIIIlI and ( not _IlIIlIIlll.pvpTeamCheck or plr.Team ~= _IllIlIIIIl.Team) then local _IIIIIIllIl = _llllIIIIlI:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") local _lIIIlIllII = _llllIIIIlI:FindFirstChild(_IlIIlIIlll.pvpTargetPart) or _llllIIIIlI:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if _IIIIIIllIl and _IIIIIIllIl.Health > 0x0 and _lIIIlIllII then local _IIlIIlIlll = (myRoot.Position - _lIIIlIllII.Position).Magnitude if _IIlIIlIlll < bestDist then bestDist, _IIlIIIlIll = _IIlIIlIlll, _lIIIlIllII end
- end
- end
- end
- return _IIlIIIlIll end
- task.defer( function () if _llIlIllllI then return end
- _IllIIllIll(RunService.RenderStepped:Connect( function (dt) if _llIlIllllI then return end
- _IIIllIIllI = _lllIIllIll.CurrentCamera local _lIIllIIIIl = _IllIlIIIIl.Character and _IllIlIIIIl.Character:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") local _IIlIIIIIlI = os.clock() if _lIIllIIIIl and _IIlIIIIIlI - lastPvpScan >= 0.25 then lastPvpScan = _IIlIIIIIlI; currentPvpTarget = _IIllIIlIlI(_lIIllIIIIl) end
- if _IlIIlIIlll.espPlayers and _IIlIIIIIlI - lastEspScan >= 0.45 then lastEspScan = _IIlIIIIIlI; pcall(_IlllIIIIll, _lIIllIIIIl) end
- if _IlIIlIIlll.camAimbot and _IIIllIIllI and currentPvpTarget and currentPvpTarget.Parent then _IIIllIIllI.CFrame = _IIIllIIllI.CFrame:Lerp(CFrame.new(_IIIllIIllI.CFrame.Position, currentPvpTarget.Position), math.clamp(_IlIIlIIlll.pvpSmoothness * dt * 0x3C, 0x0, 0x1)) end
- end
- )) if hookmetamethod and getnamecallmethod then local _IllIlIIlll _IllIlIIlll = hookmetamethod(game, "\095\095\110\097\109\101\099\097\108\108", function (self, ...) local _IlIIIIIIII = getnamecallmethod() if not _llIlIllllI and _IlIIlIIlll.silentAim and currentPvpTarget and currentPvpTarget.Parent and (_IlIIIIIIII == "\070\105\114\101\083\101\114\118\101\114" or _IlIIIIIIII == "\073\110\118\111\107\101\083\101\114\118\101\114") then local _IllIlIIlIl = self.Name if not (string.find(_IllIlIIlIl, "\065\110\097\108\121\116\105\099\115", 0x1, true) or string.find(_IllIlIIlIl, "\080\105\110\103", 0x1, true) or string.find(_IllIlIIlIl, "\084\101\108\101\109\101\116\114\121", 0x1, true) or _IllIlIIlIl == "\076\111\099\097\116\105\111\110") then local _llllIIIIII, cam, mod, tPos = { ... }, _lllIIllIll.CurrentCamera, false, currentPvpTarget.Position for i = 0x1, #_llllIIIIII do local _IllIIlIlIl, _IllIlIIIII = _llllIIIIII[i], typeof(_llllIIIIII[i]) if _IllIlIIIII == "\067\070\114\097\109\101" then _llllIIIIII[i], mod = CFrame.new(_IllIIlIlIl.Position, tPos), true elseif _IllIlIIIII == "\086\101\099\116\111\114\051" then if cam and _IllIIlIlIl.Magnitude > 0.5 and _IllIIlIlIl.Magnitude < 1.5 then _llllIIIIII[i], mod = (tPos - cam.CFrame.Position).Unit, true elseif _IllIIlIlIl.Magnitude > 0x5 then _llllIIIIII[i], mod = tPos, true end
- end
- end
- if mod then return _IllIlIIlll(self, table.unpack(_llllIIIIII)) end
- end
- end
- return _IllIlIIlll(self, ...) end
- ) end
- local _llIIllIlII = {} _IllIIllIll(RunService.Heartbeat:Connect( function () if _llIlIllllI then return end
- local _llllIIIIlI = _IllIlIIIIl.Character local _lIIllIIIIl = _llllIIIIlI and _llllIIIIlI:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") local _IIIIIIllIl = _llllIIIIlI and _llllIIIIlI:FindFirstChildOfClass("\072\117\109\097\110\111\105\100") if not _llllIIIIlI or not _lIIllIIIIl or not _IIIIIIllIl or _IIIIIIllIl.Health <= 0x0 then return end
- if _IlIIlIIlll.walkOnWater then local _lIlIIIIlII = _lllIIllIll:FindFirstChild("\077\097\112") and _lllIIllIll.Map:FindFirstChild("\087\097\116\101\114") local _IIIIlIlIll = (_lIlIIIIlII and _lIlIIIIlII:IsA("\066\097\115\101\080\097\114\116")) and (_lIlIIIIlII.Position.Y + _lIlIIIIlII.Size.Y * 0.5) or 0x0 _IIllIIlIll.CanCollide = _lIIllIIIIl.Position.Y <= _IIIIlIlIll + 0x6 if _IIllIIlIll.CanCollide then _IIllIIlIll.Position = Vector3.new(_lIIllIIIIl.Position.X, _IIIIlIlIll - 0.5, _lIIllIIIIl.Position.Z) end
- else _IIllIIlIll.CanCollide = false end
- if _IlIIlIIlll.boatSpeedEnabled then local _IlllIlllIl = _IIIIIIllIl.SeatPart if not _IlllIlllIl or not _IlllIlllIl.Parent then local _IIlIIIIIlI = os.clock() if _IIlIIIIIlI - lastBoatScan >= 1.0 then lastBoatScan, cachedBoatSeat = _IIlIIIIIlI, nil local _lIlllIlIIl = _lllIIllIll:FindFirstChild("\066\111\097\116\115") if _lIlllIlIIl then for _, m in ipairs(_lIlllIlIIl:GetChildren()) do local _llIlIIlllI = m:FindFirstChildWhichIsA("\086\101\104\105\099\108\101\083\101\097\116", true) or m:FindFirstChildWhichIsA("\083\101\097\116", true) local _IlIIllIIlI = m.PrimaryPart or _llIlIIlllI if _llIlIIlllI and _IlIIllIIlI and (_IlIIllIIlI.Position - _lIIllIIIIl.Position).Magnitude <= 0x1E then cachedBoatSeat = _llIlIIlllI; break end
- end
- end
- end
- _IlllIlllIl = cachedBoatSeat end
- if _IlllIlllIl and _IlllIlllIl:IsA("\086\101\104\105\099\108\101\083\101\097\116") then local _IllllIIlll = math.clamp(_IlIIlIIlll.boatSpeed, 0x0, _IIlllllIll) _IlllIlllIl.MaxSpeed = _IllllIIlll local _IllIllllll = (_IlllIlllIl.ThrottleFloat ~= 0x0 and _IlllIlllIl.ThrottleFloat) or _IlllIlllIl.Throttle if math.abs(_IllIllllll) > 0.05 then local _llIlllIllI = _IlllIlllIl.CFrame.LookVector local _IIIlIlIlll = Vector3.new(_llIlllIllI.X, 0x0, _llIlllIllI.Z) if _IIIlIlIlll.Magnitude > 0.001 then _IIIlIlIlll = _IIIlIlIlll.Unit * _IllIllllll _IlllIlllIl.AssemblyLinearVelocity = Vector3.new(_IIIlIlIlll.X * _IllllIIlll, _IlllIlllIl.AssemblyLinearVelocity.Y, _IIIlIlIlll.Z * _IllllIIlll) end
- end
- end
- end
- local _lIIIIlIIll = _llllIIIIlI:FindFirstChildOfClass("\084\111\111\108") if not _lIIIIlIIll or _IIlIlIllIl(_lIIIIlIIll) or not (_IlIIlIIlll.fastAttack or _IlIIlIIlll.autoProximity) then return end
- local _IIlIIIIIlI = os.clock() if _IIlIIIIIlI - _IIIIIIlIlI < _IlIIlIIlll.attackDelay then return end
- local _IlIIIIIlIl = _lllIIllIll:FindFirstChild("\069\110\101\109\105\101\115") if not _IlIIIIIlIl then return end
- local _IIlIlllIII = {} for _, m in ipairs(_IlIIIIIlIl:GetChildren()) do local _IlIIIllIIl, hrp = m:FindFirstChildOfClass("\072\117\109\097\110\111\105\100"), m:FindFirstChild("\072\117\109\097\110\111\105\100\082\111\111\116\080\097\114\116") if _IlIIIllIIl and hrp and _IlIIIllIIl.Health > 0x0 then local _IIlIIlIlll = (hrp.Position - _lIIllIIIIl.Position).Magnitude if _IIlIIlIlll <= _IlIIlIIlll.attackRange then _IIlIlllIII[#_IIlIlllIII + 0x1] = { m, hrp, _IIlIIlIlll } end
- end
- end
- if #_IIlIlllIII == 0x0 then return end
- _IIIIIIlIlI = _IIlIIIIIlI table.sort(_IIlIlllIII, function (a, _lllllIIlII) return a[0x3] < _lllllIIlII[0x3] end
- ) _IIllIlllll = (_IIllIlllll % math.min(#_IIlIlllIII, _IlIIlIIlll.maxTargets)) + 0x1 local _llllllllll = _IlIIlIIlll.multiTarget and _IIlIlllIII[_IIllIlllll] or _IIlIlllIII[0x1] if _IlIIlIIlll.autoFace and _llllllllll then _lIIllIIIIl.CFrame = CFrame.lookAt(_lIIllIIIIl.Position, Vector3.new(_llllllllll[0x2].Position.X, _lIIllIIIIl.Position.Y, _llllllllll[0x2].Position.Z)) end
- local _IIlIIIIIIl = ReplicatedStorage:FindFirstChild("\077\111\100\117\108\101\115"); _IIlIIIIIIl = _IIlIIIIIIl and _IIlIIIIIIl:FindFirstChild("\078\101\116") if _IIlIIIIIIl then local _IIlllllIII, regHit = _IIlIIIIIIl:FindFirstChild("\082\069\047\082\101\103\105\115\116\101\114\065\116\116\097\099\107"), _IIlIIIIIIl:FindFirstChild("\082\069\047\082\101\103\105\115\116\101\114\072\105\116") if _IIlllllIII then pcall( function () _IIlllllIII:FireServer(0x0) end
- ) end
- if regHit then table.clear(_llIIllIlII) local _lIIIIlIIlI = math.min(#_IIlIlllIII, _IlIIlIIlll.maxTargets) for i = 0x1, _lIIIIlIIlI do _llIIllIlII[i] = { _IIlIlllIII[i][0x1], _IIlIlllIII[i][0x2] } end
- if _IlIIlIIlll.multiTarget then for i = 0x1, _lIIIIlIIlI do pcall( function () regHit:FireServer(_IIlIlllIII[i][0x2], _llIIllIlII) end
- ) end
- else pcall( function () regHit:FireServer(_llllllllll[0x2], { { _llllllllll[0x1], _llllllllll[0x2] } }) end
- ) end
- end
- end
- if not UserInputService.TouchEnabled then if type(mouse1click) == "\102\117\110\099\116\105\111\110" then pcall(mouse1click) end
- if _lllllllllI then pcall( function () local _IlIIIIIIlI = (_IIIllIIllI and _IIIllIIllI.ViewportSize) or Vector2.new(0x320, 0x258) _lllllllllI:SendMouseButtonEvent(_IlIIIIIIlI.X * 0.5, _IlIIIIIIlI.Y * 0.5, 0x0, true, game, 0x1) _lllllllllI:SendMouseButtonEvent(_IlIIIIIIlI.X * 0.5, _IlIIIIIIlI.Y * 0.5, 0x0, false, game, 0x1) end
- ) end
- end
- pcall( function () _lIIIIlIIll:Activate() end
- ) end
- )) end
- ) local function _llIlllIIIl() if _llIlIllllI then return end
- _llIlIllllI = true for k in pairs(_IlIIlIIlll) do if type(_IlIIlIIlll[k]) == "\098\111\111\108\101\097\110" then _IlIIlIIlll[k] = false end
- end
- _IIllIIIllI, currentPvpTarget = false, nil _IIIIllIIIl() for _, _IIlIlIIlII in ipairs(connections) do pcall( function () _IIlIlIIlII:Disconnect() end
- ) end
- table.clear(connections) pcall( function () _IIllIIlIll:Destroy() end
- ) pcall( function () _IIIllIlllI:Destroy() end
- ) end
- _lllIIlIllI("\089\065\083", 0.06, Color3.fromRGB(0x9B, 0x18, 0x26), Color3.new(0x1, 0x1, 0x1), _llIlllIIIl) _lllIIlIllI("\078\079", 0.52, Color3.fromRGB(0x24, 0x24, 0x24), Color3.fromRGB(0xE1, 0xE1, 0xE1), function () _IlIlIIlIlI.Visible = false; _IlIllIlIII() end
- ) _IllIllIlIl(_lIllIlllll, function () _IlIlIIlIlI.Visible = true; _IlIllIlIII() end
- ) end
- )(...)
+local player = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
+
+local vim = nil
+pcall(function() vim = game:GetService("VirtualInputManager") end)
+
+local MAX_BOAT_SPEED, ICON_SIZE = 600, 44
+local scriptUnloaded, connections = false, {}
+local function trackConn(c) connections[#connections + 1] = c; return c end
+
+local state = {
+fastAttack = false, autoProximity = true, multiTarget = true, autoFace = false,
+walkOnWater = true, boatSpeedEnabled = false, boatSpeed = 120, AntiLagUsed = false,
+attackDelay = 0.06, attackRange = 75, maxTargets = 12, activeTab = "PVP",
+silentAim = true, camAimbot = false, pvpTeamCheck = false, espPlayers = false,
+pvpMaxDist = 250, pvpSmoothness = 0.25, pvpTargetPart = "Head"
+}
+
+local lastAttack, lastPvpScan, lastBoatScan, lastEspScan = 0, 0, 0, 0
+local targetIndex, currentPvpTarget, cachedBoatSeat = 0, nil, nil
+
+local FRUIT_KEYWORDS = {
+"bomb", "spike", "chop", "spring", "kil", "spin", "bird", "smoke", "flame",
+"ice", "sand", "dark", "diamond", "light", "rubber", "barrier", "magma",
+"quake", "buddha", "love", "spider", "sound", "phoenix", "portal", "rumble",
+"pain", "blizzard", "gravity", "mammoth", "trex", "dough", "shadow", "venom",
+"control", "gas", "spirit", "leopard", "kitsune", "yeti", "dragon"
+}
+
+local function isFruitTool(tool)
+if not tool or not tool:IsA("Tool") then return false end
+if tool:GetAttribute("FruitName") ~= nil or tool:GetAttribute("IsFruit") == true then
+return true
+end
+local lower = string.lower(tool.Name)
+if string.find(lower, "fruit", 1, true) then
+return true
+end
+for _, fname in ipairs(FRUIT_KEYWORDS) do
+if string.find(lower, fname, 1, true)
+and not string.find(lower, "talon", 1, true)
+and not string.find(lower, "storm", 1, true) then
+return true
+end
+end
+return false
+end
+
+local function getGuiParent()
+if type(gethui) == "function" then
+local ok, h = pcall(gethui)
+if ok and h then return h end
+end
+return player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 5)
+end
+
+local parentGui = getGuiParent()
+
+pcall(function()
+for _, n in ipairs({ "ZezFastAttackGui", "KingFastAttackGui" }) do
+if parentGui then
+local g = parentGui:FindFirstChild(n)
+if g then g:Destroy() end
+end
+local pg = player:FindFirstChildOfClass("PlayerGui")
+if pg then
+local g = pg:FindFirstChild(n)
+if g then g:Destroy() end
+end
+end
+local plat = Workspace:FindFirstChild("KingWaterPlatform")
+if plat then plat:Destroy() end
+end)
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name, screenGui.ResetOnSpawn, screenGui.IgnoreGuiInset, screenGui.DisplayOrder = "ZezFastAttackGui", false, true, 999999
+screenGui.Parent = parentGui
+
+local function round(i, r) local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, r); c.Parent = i end
+local function stroke(i, col, th, tr)
+local s = Instance.new("UIStroke"); s.Color, s.Thickness, s.Transparency = col, th, tr or 0
+s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s.Parent = i
+end
+local function bindClick(btn, fn)
+local busy = false
+local function fire()
+if scriptUnloaded or busy then return end
+busy = true; pcall(fn); task.defer(function() busy = false end)
+end
+btn.MouseButton1Click:Connect(fire)
+end
+
+-- أيقونة ZEZ
+local zezButton = Instance.new("TextButton")
+zezButton.Size, zezButton.Position = UDim2.fromOffset(ICON_SIZE, ICON_SIZE), UDim2.fromOffset(16, 140)
+zezButton.BackgroundColor3, zezButton.TextColor3 = Color3.fromRGB(28, 6, 10), Color3.fromRGB(255, 32, 48)
+zezButton.Font, zezButton.TextSize, zezButton.Text, zezButton.BorderSizePixel = Enum.Font.SourceSansBold, 14, "ZEZ", 0
+zezButton.Parent = screenGui; round(zezButton, 7); stroke(zezButton, Color3.fromRGB(255, 32, 48), 1.6, 0.05)
+
+-- القائمة الرئيسية
+local mainFrame = Instance.new("Frame")
+mainFrame.Size, mainFrame.Position = UDim2.fromOffset(320, 384), UDim2.fromOffset(72, 140)
+mainFrame.BackgroundColor3, mainFrame.BorderSizePixel, mainFrame.Active = Color3.fromRGB(12, 12, 12), 0, true
+mainFrame.Parent = screenGui; round(mainFrame, 10); stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
+
+local function positionMainNearIcon()
+local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
+local p, s = zezButton.AbsolutePosition, zezButton.AbsoluteSize
+local x = p.X + s.X + 10
+if x + 320 > vp.X - 8 then x = math.max(8, p.X - 330) end
+mainFrame.Position = UDim2.fromOffset(x, math.clamp(p.Y, 8, math.max(8, vp.Y - 392)))
+end
+task.defer(positionMainNearIcon)
+
+-- زر X + تأكيد YAS / NO
+local unloadBtn = Instance.new("TextButton")
+unloadBtn.Size, unloadBtn.Position = UDim2.fromOffset(28, 28), UDim2.new(1, -36, 0, 8)
+unloadBtn.BackgroundColor3, unloadBtn.TextColor3 = Color3.fromRGB(90, 16, 24), Color3.fromRGB(255, 130, 140)
+unloadBtn.Font, unloadBtn.TextSize, unloadBtn.Text, unloadBtn.BorderSizePixel = Enum.Font.SourceSansBold, 18, "X", 0
+unloadBtn.Parent = mainFrame; round(unloadBtn, 7)
+
+local confirmFrame = Instance.new("Frame")
+confirmFrame.Size, confirmFrame.AnchorPoint, confirmFrame.Position = UDim2.fromOffset(236, 132), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+confirmFrame.BackgroundColor3, confirmFrame.BorderSizePixel, confirmFrame.Active, confirmFrame.Visible = Color3.fromRGB(22, 12, 14), 0, true, false
+confirmFrame.Parent = mainFrame; round(confirmFrame, 10); stroke(confirmFrame, Color3.fromRGB(200, 40, 60), 1.5)
+
+local confirmTitle = Instance.new("TextLabel")
+confirmTitle.Size, confirmTitle.Position, confirmTitle.BackgroundTransparency = UDim2.new(1, -16, 0, 48), UDim2.fromOffset(8, 10), 1
+confirmTitle.Text, confirmTitle.TextColor3, confirmTitle.TextWrapped = "Remove script & disable all?", Color3.fromRGB(245, 245, 245), true
+confirmTitle.Font, confirmTitle.TextSize = Enum.Font.SourceSansBold, 16; confirmTitle.Parent = confirmFrame
+
+local function makeConfirmBtn(txt, xScale, col, txtCol, fn)
+local b = Instance.new("TextButton")
+b.Size, b.Position = UDim2.new(0.42, 0, 0, 38), UDim2.new(xScale, 0, 1, -50)
+b.BackgroundColor3, b.TextColor3, b.Text, b.BorderSizePixel = col, txtCol, txt, 0
+b.Font, b.TextSize = Enum.Font.SourceSansBold, 16; b.Parent = confirmFrame; round(b, 8); bindClick(b, fn)
+end
+
+-- التبويبات والصفحات
+local tabs, pages = {}, {}
+local tabNames = { "THE SEA", "FAST ATTACK", "PVP", "Quality" }
+for idx, name in ipairs(tabNames) do
+local b = Instance.new("TextButton")
+b.Size, b.Position = UDim2.new(0.25, -6, 0, 30), UDim2.new((idx - 1) * 0.25, 6, 0, 42)
+b.Font, b.TextSize, b.Text, b.BorderSizePixel = Enum.Font.SourceSansBold, 12, name, 0
+b.Parent = mainFrame; round(b, 7); tabs[name] = b
+local p = Instance.new("Frame")
+p.Size, p.Position, p.BackgroundTransparency = UDim2.new(1, -24, 1, -84), UDim2.fromOffset(12, 78), 1
+p.Parent = mainFrame; pages[name] = p
+end
+
+local function styleToggle(btn, active, txt)
+btn.Text = txt .. (active and ": ON" or ": OFF")
+btn.TextColor3 = active and Color3.fromRGB(90, 255, 140) or Color3.fromRGB(255, 90, 90)
+btn.BackgroundColor3 = active and Color3.fromRGB(20, 42, 28) or Color3.fromRGB(28, 28, 28)
+end
+local function makeToggle(parent, baseTxt, y, h, size, active, onClick)
+local b = Instance.new("TextButton")
+b.Size, b.Position, b.Font, b.TextSize, b.BorderSizePixel = UDim2.new(1, 0, 0, h), UDim2.fromOffset(0, y), Enum.Font.SourceSansBold, size, 0
+b.Parent = parent; round(b, 8); styleToggle(b, active, baseTxt); bindClick(b, function() onClick(b) end); return b
+end
+
+-- دالة موحدة لإنشاء شريط سحب مع زر Restart بجانبه
+local function makeSlider(parent, y, h, minVal, maxVal, step, initialVal, formatFn, onChange)
+local resetWidth = 58
+local card = Instance.new("Frame")
+card.Size, card.Position, card.BackgroundColor3, card.BorderSizePixel =
+UDim2.new(1, -(resetWidth + 6), 0, h), UDim2.fromOffset(0, y), Color3.fromRGB(20, 20, 20), 0
+card.Parent = parent; round(card, 8); stroke(card, Color3.fromRGB(55, 55, 55), 1)
+
+local restartBtn = Instance.new("TextButton")
+restartBtn.Size, restartBtn.Position, restartBtn.BackgroundColor3, restartBtn.TextColor3, restartBtn.BorderSizePixel =
+UDim2.fromOffset(resetWidth, h), UDim2.new(1, -resetWidth, 0, y), Color3.fromRGB(38, 18, 22), Color3.fromRGB(255, 165, 175), 0
+restartBtn.Font, restartBtn.TextSize, restartBtn.Text = Enum.Font.SourceSansBold, 12, "Restart"
+restartBtn.Parent = parent; round(restartBtn, 8); stroke(restartBtn, Color3.fromRGB(120, 35, 45), 1)
+
+local lbl = Instance.new("TextLabel")
+lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, -16, 0, 20), UDim2.fromOffset(8, 4), 1
+lbl.Text, lbl.TextColor3, lbl.Font, lbl.TextSize, lbl.TextXAlignment =
+formatFn(initialVal), Color3.fromRGB(245, 245, 245), Enum.Font.SourceSansBold, 14, Enum.TextXAlignment.Left
+lbl.Parent = card
+
+local hitbox = Instance.new("TextButton")
+hitbox.Size, hitbox.Position, hitbox.BackgroundTransparency, hitbox.Text, hitbox.AutoButtonColor =
+UDim2.new(1, -16, 0, h - 26), UDim2.fromOffset(8, 24), 1, "", false
+hitbox.Parent = card
+
+local bg = Instance.new("Frame")
+bg.Size, bg.Position, bg.BackgroundColor3, bg.BorderSizePixel =
+UDim2.new(1, 0, 0, 12), UDim2.new(0, 0, 0.5, -6), Color3.fromRGB(38, 38, 38), 0
+bg.Parent = hitbox; round(bg, 6)
+
+local initRatio = math.clamp((initialVal - minVal) / (maxVal - minVal), 0, 1)
+
+local fill = Instance.new("Frame")
+fill.Size, fill.BackgroundColor3, fill.BorderSizePixel = UDim2.new(initRatio, 0, 1, 0), Color3.fromRGB(255, 36, 54), 0
+fill.Parent = bg; round(fill, 6)
+
+local knob = Instance.new("Frame")
+knob.Size, knob.AnchorPoint, knob.Position = UDim2.fromOffset(18, 20), Vector2.new(0.5, 0.5), UDim2.new(initRatio, 0, 0.5, 0)
+knob.BackgroundColor3, knob.BorderSizePixel = Color3.new(1, 1, 1), 0; knob.Parent = bg; round(knob, 5)
+
+local function setValue(val)
+local snapped = math.floor((val - minVal) / step + 0.5) * step + minVal
+snapped = math.clamp(tonumber(string.format("%.4f", snapped)), minVal, maxVal)
+local fr = (snapped - minVal) / (maxVal - minVal)
+fill.Size = UDim2.new(fr, 0, 1, 0)
+knob.Position = UDim2.new(fr, 0, 0.5, 0)
+lbl.Text = formatFn(snapped)
+onChange(snapped)
+end
+
+bindClick(restartBtn, function()
+setValue(initialVal)
+end)
+
+local sliding = false
+local function setFromX(posX)
+if bg.AbsoluteSize.X <= 0 then return end
+local r = math.clamp((posX - bg.AbsolutePosition.X) / bg.AbsoluteSize.X, 0, 1)
+setValue(minVal + r * (maxVal - minVal))
+end
+
+hitbox.InputBegan:Connect(function(i)
+if not scriptUnloaded and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then
+sliding = true
+setFromX(i.Position.X)
+end
+end)
+trackConn(UserInputService.InputChanged:Connect(function(i)
+if not scriptUnloaded and sliding and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+setFromX(i.Position.X)
+end
+end))
+trackConn(UserInputService.InputEnded:Connect(function(i)
+if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+sliding = false
+end
+end))
+
+return lbl, setValue
+end
+
+local function refreshTabs()
+local show = not confirmFrame.Visible
+for name, p in pairs(pages) do
+local active = (state.activeTab == name)
+p.Visible, tabs[name].BackgroundColor3, tabs[name].TextColor3 = show and active,
+active and Color3.fromRGB(68, 16, 24) or Color3.fromRGB(20, 20, 20),
+active and Color3.fromRGB(255, 90, 105) or Color3.fromRGB(150, 150, 150)
+end
+end
+refreshTabs()
+for name, t in pairs(tabs) do bindClick(t, function() state.activeTab = name; refreshTabs() end) end
+
+-- THE SEA
+local seaPage = pages["THE SEA"]
+makeSlider(seaPage, 4, 74, 0, MAX_BOAT_SPEED, 1, state.boatSpeed,
+function(v) return string.format("Boat Speed: %d / %d", v, MAX_BOAT_SPEED) end,
+function(v) state.boatSpeed = v end
+)
+makeToggle(seaPage, "Walk on Water", 92, 44, 15, state.walkOnWater, function(b) state.walkOnWater = not state.walkOnWater; styleToggle(b, state.walkOnWater, "Walk on Water") end)
+makeToggle(seaPage, "Boat Speed", 148, 44, 15, state.boatSpeedEnabled, function(b) state.boatSpeedEnabled = not state.boatSpeedEnabled; styleToggle(b, state.boatSpeedEnabled, "Boat Speed") end)
+
+-- FAST ATTACK
+local attackPage = pages["FAST ATTACK"]
+makeToggle(attackPage, "Fast Attack", 0, 36, 15, state.fastAttack, function(b) state.fastAttack = not state.fastAttack; styleToggle(b, state.fastAttack, "Fast Attack") end)
+makeToggle(attackPage, "Multi-Target All", 42, 30, 14, state.multiTarget, function(b) state.multiTarget = not state.multiTarget; styleToggle(b, state.multiTarget, "Multi-Target All") end)
+makeToggle(attackPage, "Auto on Proximity", 78, 30, 14, state.autoProximity, function(b) state.autoProximity = not state.autoProximity; styleToggle(b, state.autoProximity, "Auto on Proximity") end)
+makeToggle(attackPage, "Auto-Face NPC", 114, 30, 14, state.autoFace, function(b) state.autoFace = not state.autoFace; styleToggle(b, state.autoFace, "Auto-Face NPC") end)
+
+makeSlider(attackPage, 152, 62, 0.02, 0.50, 0.01, state.attackDelay,
+function(v) return string.format("Attack Delay: %.2fs / 0.50s", v) end,
+function(v) state.attackDelay = v end
+)
+makeSlider(attackPage, 222, 62, 10, 300, 5, state.attackRange,
+function(v) return string.format("Attack Range: %d / 300", v) end,
+function(v) state.attackRange = v end
+)
+
+-- ESP Players (HamoPlayerESP - Unlimited Range)
+local function getBodyAimPart(character)
+if not character then return nil end
+return character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("Head")
+end
+local function getTeamColor(plr)
+local t = plr.Team and string.lower(plr.Team.Name) or ""
+return string.find(t, "marine", 1, true) and Color3.fromRGB(56, 218, 255) or Color3.fromRGB(255, 42, 85)
+end
+local function clearEsp()
+for _, plr in ipairs(Players:GetPlayers()) do
+local body = plr.Character and getBodyAimPart(plr.Character)
+local ex = body and body:FindFirstChild("HamoPlayerESP")
+if ex then pcall(function() ex:Destroy() end) end
+end
+end
+local function updateEsp(myRoot)
+if scriptUnloaded or not state.espPlayers then clearEsp(); return end
+for _, plr in ipairs(Players:GetPlayers()) do
+if plr ~= player and plr.Character then
+local body = getBodyAimPart(plr.Character)
+local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+local sameTeam = state.pvpTeamCheck and plr.Team == player.Team
+if body and hum and hum.Health > 0 and not sameTeam then
+local bill = body:FindFirstChild("HamoPlayerESP")
+if not bill then
+bill = Instance.new("BillboardGui")
+bill.Name, bill.Adornee, bill.Size, bill.StudsOffset, bill.AlwaysOnTop, bill.MaxDistance =
+"HamoPlayerESP", body, UDim2.new(0, 220, 0, 40), Vector3.new(0, 2.7, 0), true, math.huge
+bill.Parent = body
+local lbl = Instance.new("TextLabel")
+lbl.Name, lbl.Size, lbl.BackgroundTransparency, lbl.TextStrokeTransparency, lbl.Font, lbl.TextSize =
+"Label", UDim2.new(1, 0, 1, 0), 1, 0.2, Enum.Font.Code, 13
+lbl.Parent = bill
+else
+bill.MaxDistance = math.huge
+end
+local lbl = bill:FindFirstChild("Label")
+if lbl then
+lbl.TextColor3 = getTeamColor(plr)
+if myRoot then
+local dist = math.floor((myRoot.Position - body.Position).Magnitude)
+lbl.Text = string.format(">[ %s | %dm ]", plr.Name, dist)
+else
+lbl.Text = string.format(">[ %s ]", plr.Name)
+end
+end
+elseif body and body:FindFirstChild("HamoPlayerESP") then
+pcall(function() body.HamoPlayerESP:Destroy() end)
+end
+end
+end
+end
+trackConn(Players.PlayerRemoving:Connect(function(plr)
+local body = plr.Character and getBodyAimPart(plr.Character)
+if body and body:FindFirstChild("HamoPlayerESP") then pcall(function() body.HamoPlayerESP:Destroy() end) end
+end))
+
+-- PVP
+local pvpPage = pages["PVP"]
+makeToggle(pvpPage, "Silent (360)", 0, 30, 14, state.silentAim, function(b) state.silentAim = not state.silentAim; styleToggle(b, state.silentAim, "Silent (360)") end)
+makeToggle(pvpPage, "Cam Lock", 34, 28, 13, state.camAimbot, function(b) state.camAimbot = not state.camAimbot; styleToggle(b, state.camAimbot, "Cam Lock") end)
+makeToggle(pvpPage, "ESP Players", 66, 28, 13, state.espPlayers, function(b)
+state.espPlayers = not state.espPlayers; styleToggle(b, state.espPlayers, "ESP Players")
+if not state.espPlayers then clearEsp() else pcall(updateEsp, player.Character and player.Character:FindFirstChild("HumanoidRootPart")) end
+end)
+makeToggle(pvpPage, "Team Check", 98, 28, 13, state.pvpTeamCheck, function(b) state.pvpTeamCheck = not state.pvpTeamCheck; styleToggle(b, state.pvpTeamCheck, "Team Check") end)
+
+local pvpPartBtn = makeToggle(pvpPage, "Target: Head", 130, 28, 13, false, function(b)
+state.pvpTargetPart = (state.pvpTargetPart == "Head") and "HumanoidRootPart" or "Head"
+b.Text = "Target: " .. (state.pvpTargetPart == "Head" and "Head" or "Body")
+end)
+pvpPartBtn.TextColor3, pvpPartBtn.BackgroundColor3 = Color3.fromRGB(160, 220, 255), Color3.fromRGB(24, 34, 48)
+
+makeSlider(pvpPage, 164, 58, 50, 1000, 10, state.pvpMaxDist,
+function(v) return string.format("Max Dist: %d / 1000", v) end,
+function(v) state.pvpMaxDist = v end
+)
+makeSlider(pvpPage, 228, 58, 0.05, 1.00, 0.05, state.pvpSmoothness,
+function(v) return string.format("Smooth: %.2f / 1.00", v) end,
+function(v) state.pvpSmoothness = v end
+)
+
+-- Quality
+local qualityPage = pages["Quality"]
+makeToggle(qualityPage, "Anti-Lag", 8, 44, 15, false, function(b)
+if state.AntiLagUsed then return end
+state.AntiLagUsed = true; Lighting.GlobalShadows, Lighting.FogEnd = false, 9e9
+task.spawn(function()
+local desc = Workspace:GetDescendants()
+for i = 1, #desc do
+local v = desc[i]
+if v:IsA("BasePart") then v.Material, v.Reflectance = Enum.Material.SmoothPlastic, 0
+elseif v:IsA("Decal") or v:IsA("Texture") then v.Transparency = 1
+elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then v.Enabled = false end
+if i % 1200 == 0 then task.wait() end
+end
+end)
+styleToggle(b, true, "Anti-Lag")
+end)
+
+local qInfo = Instance.new("TextLabel")
+qInfo.Size, qInfo.Position, qInfo.BackgroundColor3, qInfo.BorderSizePixel = UDim2.new(1, 0, 0, 66), UDim2.fromOffset(0, 62), Color3.fromRGB(20, 20, 20), 0
+qInfo.Text, qInfo.TextWrapped, qInfo.TextColor3, qInfo.Font, qInfo.TextSize = "Instant-Boot Ultra-Lite Anti-Lag.", true, Color3.fromRGB(185, 185, 185), Enum.Font.SourceSans, 14
+qInfo.Parent = qualityPage; round(qInfo, 8)
+
+-- سحب الأيقونة وتبديل القائمة
+local dragging, moved, dragStart, startPos, lastToggle = false, false, Vector2.zero, zezButton.Position, 0
+zezButton.InputBegan:Connect(function(i)
+if not scriptUnloaded and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then
+dragging, moved, dragStart, startPos = true, false, Vector2.new(i.Position.X, i.Position.Y), zezButton.Position
+end
+end)
+trackConn(UserInputService.InputChanged:Connect(function(i)
+if scriptUnloaded or not dragging then return end
+if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
+local d = Vector2.new(i.Position.X, i.Position.Y) - dragStart
+if d.Magnitude > 10 then moved = true end
+local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
+zezButton.Position = UDim2.fromOffset(math.clamp(startPos.X.Offset + d.X, 8, math.max(8, vp.X - ICON_SIZE - 8)), math.clamp(startPos.Y.Offset + d.Y, 8, math.max(8, vp.Y - ICON_SIZE - 8)))
+positionMainNearIcon()
+end
+end))
+trackConn(UserInputService.InputEnded:Connect(function(i)
+if dragging and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then
+local wasTap = not moved; dragging = false
+if wasTap and os.clock() - lastToggle > 0.18 then
+lastToggle = os.clock(); mainFrame.Visible = not mainFrame.Visible
+if mainFrame.Visible then confirmFrame.Visible = false; refreshTabs(); positionMainNearIcon() end
+end
+end
+end))
+
+-- منصة الماء
+local waterPlatform = Instance.new("Part")
+waterPlatform.Name, waterPlatform.Size, waterPlatform.Anchored, waterPlatform.CanCollide, waterPlatform.Transparency = "KingWaterPlatform", Vector3.new(28, 1, 28), true, false, 1
+waterPlatform.Parent = Workspace
+
+local function getClosestPvpTarget(myRoot)
+local best, bestDist = nil, state.pvpMaxDist
+for _, plr in ipairs(Players:GetPlayers()) do
+local char = plr ~= player and plr.Character
+if char and (not state.pvpTeamCheck or plr.Team ~= player.Team) then
+local hum = char:FindFirstChildOfClass("Humanoid")
+local part = char:FindFirstChild(state.pvpTargetPart) or char:FindFirstChild("HumanoidRootPart")
+if hum and hum.Health > 0 and part then
+local d = (myRoot.Position - part.Position).Magnitude
+if d < bestDist then bestDist, best = d, part end
+end
+end
+end
+return best
+end
+
+task.defer(function()
+if scriptUnloaded then return end
+
+trackConn(RunService.RenderStepped:Connect(function(dt)
+if scriptUnloaded then return end
+camera = Workspace.CurrentCamera
+local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+local now = os.clock()
+if root and now - lastPvpScan >= 0.25 then lastPvpScan = now; currentPvpTarget = getClosestPvpTarget(root) end
+if state.espPlayers and now - lastEspScan >= 0.45 then lastEspScan = now; pcall(updateEsp, root) end
+if state.camAimbot and camera and currentPvpTarget and currentPvpTarget.Parent then
+camera.CFrame = camera.CFrame:Lerp(CFrame.new(camera.CFrame.Position, currentPvpTarget.Position), math.clamp(state.pvpSmoothness * dt * 60, 0, 1))
+end
+end))
+
+if hookmetamethod and getnamecallmethod then
+local oldNamecall
+oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+local method = getnamecallmethod()
+if not scriptUnloaded and state.silentAim and currentPvpTarget and currentPvpTarget.Parent and (method == "FireServer" or method == "InvokeServer") then
+local n = self.Name
+if not (string.find(n, "Analytics", 1, true) or string.find(n, "Ping", 1, true) or string.find(n, "Telemetry", 1, true) or n == "Location") then
+local args, cam, mod, tPos = { ... }, Workspace.CurrentCamera, false, currentPvpTarget.Position
+for i = 1, #args do
+local v, t = args[i], typeof(args[i])
+if t == "CFrame" then args[i], mod = CFrame.new(v.Position, tPos), true
+elseif t == "Vector3" then
+if cam and v.Magnitude > 0.5 and v.Magnitude < 1.5 then args[i], mod = (tPos - cam.CFrame.Position).Unit, true
+elseif v.Magnitude > 5 then args[i], mod = tPos, true end
+end
+end
+if mod then return oldNamecall(self, table.unpack(args)) end
+end
+end
+return oldNamecall(self, ...)
+end)
+end
+
+local attackPartsCache = {}
+trackConn(RunService.Heartbeat:Connect(function()
+if scriptUnloaded then return end
+local char = player.Character
+local root = char and char:FindFirstChild("HumanoidRootPart")
+local hum = char and char:FindFirstChildOfClass("Humanoid")
+if not char or not root or not hum or hum.Health <= 0 then return end
+
+if state.walkOnWater then
+local waterPart = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Water")
+local waterY = (waterPart and waterPart:IsA("BasePart")) and (waterPart.Position.Y + waterPart.Size.Y * 0.5) or 0
+waterPlatform.CanCollide = root.Position.Y <= waterY + 6
+if waterPlatform.CanCollide then waterPlatform.Position = Vector3.new(root.Position.X, waterY - 0.5, root.Position.Z) end
+else
+waterPlatform.CanCollide = false
+end
+
+if state.boatSpeedEnabled then
+local seat = hum.SeatPart
+if not seat or not seat.Parent then
+local now = os.clock()
+if now - lastBoatScan >= 1.0 then
+lastBoatScan, cachedBoatSeat = now, nil
+local boats = Workspace:FindFirstChild("Boats")
+if boats then
+for _, m in ipairs(boats:GetChildren()) do
+local s = m:FindFirstChildWhichIsA("VehicleSeat", true) or m:FindFirstChildWhichIsA("Seat", true)
+local p = m.PrimaryPart or s
+if s and p and (p.Position - root.Position).Magnitude <= 30 then cachedBoatSeat = s; break end
+end
+end
+end
+seat = cachedBoatSeat
+end
+if seat and seat:IsA("VehicleSeat") then
+local cap = math.clamp(state.boatSpeed, 0, MAX_BOAT_SPEED)
+seat.MaxSpeed = cap
+local thr = (seat.ThrottleFloat ~= 0 and seat.ThrottleFloat) or seat.Throttle
+if math.abs(thr) > 0.05 then
+local look = seat.CFrame.LookVector
+local dir = Vector3.new(look.X, 0, look.Z)
+if dir.Magnitude > 0.001 then
+dir = dir.Unit * thr
+seat.AssemblyLinearVelocity = Vector3.new(dir.X * cap, seat.AssemblyLinearVelocity.Y, dir.Z * cap)
+end
+end
+end
+end
+
+local tool = char:FindFirstChildOfClass("Tool")
+if not tool or isFruitTool(tool) or not (state.fastAttack or state.autoProximity) then return end
+local now = os.clock()
+if now - lastAttack < state.attackDelay then return end
+
+local enemies = Workspace:FindFirstChild("Enemies")
+if not enemies then return end
+local targets = {}
+for _, m in ipairs(enemies:GetChildren()) do
+local eHum, hrp = m:FindFirstChildOfClass("Humanoid"), m:FindFirstChild("HumanoidRootPart")
+if eHum and hrp and eHum.Health > 0 then
+local d = (hrp.Position - root.Position).Magnitude
+if d <= state.attackRange then targets[#targets + 1] = { m, hrp, d } end
+end
+end
+if #targets == 0 then return end
+lastAttack = now
+table.sort(targets, function(a, b) return a[3] < b[3] end)
+targetIndex = (targetIndex % math.min(#targets, state.maxTargets)) + 1
+local focus = state.multiTarget and targets[targetIndex] or targets[1]
+if state.autoFace and focus then root.CFrame = CFrame.lookAt(root.Position, Vector3.new(focus[2].Position.X, root.Position.Y, focus[2].Position.Z)) end
+
+local net = ReplicatedStorage:FindFirstChild("Modules"); net = net and net:FindFirstChild("Net")
+if net then
+local regAtk, regHit = net:FindFirstChild("RE/RegisterAttack"), net:FindFirstChild("RE/RegisterHit")
+if regAtk then pcall(function() regAtk:FireServer(0) end) end
+if regHit then
+table.clear(attackPartsCache)
+local limit = math.min(#targets, state.maxTargets)
+for i = 1, limit do attackPartsCache[i] = { targets[i][1], targets[i][2] } end
+if state.multiTarget then
+for i = 1, limit do pcall(function() regHit:FireServer(targets[i][2], attackPartsCache) end) end
+else
+pcall(function() regHit:FireServer(focus[2], { { focus[1], focus[2] } }) end)
+end
+end
+end
+
+if not UserInputService.TouchEnabled then
+if type(mouse1click) == "function" then pcall(mouse1click) end
+if vim then
+pcall(function()
+local vp = (camera and camera.ViewportSize) or Vector2.new(800, 600)
+vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, true, game, 1)
+vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, false, game, 1)
+end)
+end
+end
+pcall(function() tool:Activate() end)
+end))
+end)
+
+local function unloadScript()
+if scriptUnloaded then return end
+scriptUnloaded = true
+for k in pairs(state) do if type(state[k]) == "boolean" then state[k] = false end end
+dragging, currentPvpTarget = false, nil
+clearEsp()
+for _, c in ipairs(connections) do pcall(function() c:Disconnect() end) end
+table.clear(connections)
+pcall(function() waterPlatform:Destroy() end)
+pcall(function() screenGui:Destroy() end)
+end
+
+makeConfirmBtn("YAS", 0.06, Color3.fromRGB(155, 24, 38), Color3.new(1, 1, 1), unloadScript)
+makeConfirmBtn("NO", 0.52, Color3.fromRGB(36, 36, 36), Color3.fromRGB(225, 225, 225), function() confirmFrame.Visible = false; refreshTabs() end)
+bindClick(unloadBtn, function() confirmFrame.Visible = true; refreshTabs() end)
