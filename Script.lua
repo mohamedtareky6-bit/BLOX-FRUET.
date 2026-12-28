@@ -1,4 +1,4 @@
--- Blox Fruits Fast Attack UI (KING Toggle + Multi-Target Range + Mobile Safe)
+-- Blox Fruits KING UI (THE SEA + FAST ATTACK + Walk on Water)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,16 +19,23 @@ local fastAttackEnabled = false
 local autoProximityEnabled = true
 local multiTargetEnabled = true
 local autoFaceEnabled = false
+local walkOnWaterEnabled = false
 local attackDelay = 0.06
 local attackRange = 75
 local maxTargetsPerTick = 12
 local lastAttack = 0
 local targetIndex = 0
+local activeTab = "THE SEA"
 
 -- حذف واجهة سابقة إن وجدت
 local existingGui = playerGui:FindFirstChild("KingFastAttackGui")
 if existingGui then
     existingGui:Destroy()
+end
+
+local oldPlatform = Workspace:FindFirstChild("KingWaterPlatform")
+if oldPlatform then
+    oldPlatform:Destroy()
 end
 
 local screenGui = Instance.new("ScreenGui")
@@ -54,7 +61,7 @@ end
 local kingButton = Instance.new("TextButton")
 kingButton.Name = "KingToggle"
 kingButton.Size = UDim2.new(0, 95, 0, 38)
-kingButton.Position = UDim2.new(0, 20, 0.5, -155)
+kingButton.Position = UDim2.new(0, 20, 0.5, -165)
 kingButton.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 kingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 kingButton.Font = Enum.Font.GothamBold
@@ -65,11 +72,11 @@ kingButton.Parent = screenGui
 addCorner(kingButton, 8)
 addStroke(kingButton, Color3.fromRGB(70, 70, 70), 1.2)
 
--- القائمة السوداء
+-- القائمة السوداء الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 255, 0, 305)
-mainFrame.Position = UDim2.new(0, 125, 0.5, -155)
+mainFrame.Size = UDim2.new(0, 265, 0, 330)
+mainFrame.Position = UDim2.new(0, 125, 0.5, -165)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
@@ -77,26 +84,64 @@ mainFrame.Parent = screenGui
 addCorner(mainFrame, 10)
 addStroke(mainFrame, Color3.fromRGB(55, 55, 55), 1.2)
 
-local titleLabel = Instance.new("TextLabel")
-titleLabel.Size = UDim2.new(1, -20, 0, 30)
-titleLabel.Position = UDim2.new(0, 10, 0, 6)
-titleLabel.BackgroundTransparency = 1
-titleLabel.Text = "KING | FAST ATTACK"
-titleLabel.TextColor3 = Color3.fromRGB(235, 235, 235)
-titleLabel.Font = Enum.Font.GothamBold
-titleLabel.TextSize = 14
-titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.Parent = mainFrame
+-- شريط التبويبات (THE SEA / FAST ATTACK)
+local seaTabBtn = Instance.new("TextButton")
+seaTabBtn.Size = UDim2.new(0.5, -16, 0, 32)
+seaTabBtn.Position = UDim2.new(0, 12, 0, 10)
+seaTabBtn.Font = Enum.Font.GothamBold
+seaTabBtn.TextSize = 12
+seaTabBtn.Text = "THE SEA"
+seaTabBtn.BorderSizePixel = 0
+seaTabBtn.Parent = mainFrame
+addCorner(seaTabBtn, 7)
 
-local function makeToggleBtn(text, yPos, active)
+local attackTabBtn = Instance.new("TextButton")
+attackTabBtn.Size = UDim2.new(0.5, -16, 0, 32)
+attackTabBtn.Position = UDim2.new(0.5, 4, 0, 10)
+attackTabBtn.Font = Enum.Font.GothamBold
+attackTabBtn.TextSize = 12
+attackTabBtn.Text = "FAST ATTACK"
+attackTabBtn.BorderSizePixel = 0
+attackTabBtn.Parent = mainFrame
+addCorner(attackTabBtn, 7)
+
+-- حاوية تبويب THE SEA
+local seaPage = Instance.new("Frame")
+seaPage.Size = UDim2.new(1, -24, 1, -54)
+seaPage.Position = UDim2.new(0, 12, 0, 48)
+seaPage.BackgroundTransparency = 1
+seaPage.Visible = true
+seaPage.Parent = mainFrame
+
+-- حاوية تبويب FAST ATTACK
+local attackPage = Instance.new("Frame")
+attackPage.Size = UDim2.new(1, -24, 1, -54)
+attackPage.Position = UDim2.new(0, 12, 0, 48)
+attackPage.BackgroundTransparency = 1
+attackPage.Visible = false
+attackPage.Parent = mainFrame
+
+local function setToggleStyle(btn, state, onText, offText)
+    if state then
+        btn.Text = onText
+        btn.TextColor3 = Color3.fromRGB(90, 255, 140)
+        btn.BackgroundColor3 = Color3.fromRGB(20, 42, 28)
+    else
+        btn.Text = offText
+        btn.TextColor3 = Color3.fromRGB(255, 90, 90)
+        btn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    end
+end
+
+local function makeToggleBtn(parent, text, yPos, height, textSize, active)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -24, 0, 34)
-    b.Position = UDim2.new(0, 12, 0, yPos)
+    b.Size = UDim2.new(1, 0, 0, height)
+    b.Position = UDim2.new(0, 0, 0, yPos)
     b.Font = Enum.Font.GothamBold
-    b.TextSize = 12
+    b.TextSize = textSize
     b.Text = text
     b.BorderSizePixel = 0
-    b.Parent = mainFrame
+    b.Parent = parent
     addCorner(b, 8)
     if active then
         b.BackgroundColor3 = Color3.fromRGB(20, 42, 28)
@@ -108,25 +153,17 @@ local function makeToggleBtn(text, yPos, active)
     return b
 end
 
-local fastAttackBtn = makeToggleBtn("Fast Attack: OFF", 42, false)
-fastAttackBtn.Size = UDim2.new(1, -24, 0, 38)
-fastAttackBtn.TextSize = 14
-
-local multiBtn = makeToggleBtn("Multi-Target All: ON", 86, true)
-local proxBtn  = makeToggleBtn("Auto on Proximity: ON", 126, true)
-local faceBtn  = makeToggleBtn("Auto-Face NPC: OFF", 166, false)
-
-local function makeControlRow(labelText, yPos, minusCallback, plusCallback)
+local function makeControlRow(parent, labelText, yPos, minusCallback, plusCallback)
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(0.56, 0, 0, 30)
-    lbl.Position = UDim2.new(0, 12, 0, yPos)
+    lbl.Position = UDim2.new(0, 0, 0, yPos)
     lbl.BackgroundTransparency = 1
     lbl.Text = labelText
     lbl.TextColor3 = Color3.fromRGB(180, 180, 180)
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 12
     lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.Parent = mainFrame
+    lbl.Parent = parent
 
     local function makeBtn(txt, xOff)
         local b = Instance.new("TextButton")
@@ -138,7 +175,7 @@ local function makeControlRow(labelText, yPos, minusCallback, plusCallback)
         b.TextSize = 16
         b.Text = txt
         b.BorderSizePixel = 0
-        b.Parent = mainFrame
+        b.Parent = parent
         addCorner(b, 6)
         return b
     end
@@ -150,10 +187,31 @@ local function makeControlRow(labelText, yPos, minusCallback, plusCallback)
     return lbl
 end
 
+-- عناصر تبويب THE SEA
+local seaTitle = Instance.new("TextLabel")
+seaTitle.Size = UDim2.new(1, 0, 0, 28)
+seaTitle.Position = UDim2.new(0, 0, 0, 0)
+seaTitle.BackgroundTransparency = 1
+seaTitle.Text = "THE SEA"
+seaTitle.TextColor3 = Color3.fromRGB(210, 210, 210)
+seaTitle.Font = Enum.Font.GothamBold
+seaTitle.TextSize = 13
+seaTitle.TextXAlignment = Enum.TextXAlignment.Left
+seaTitle.Parent = seaPage
+
+local waterBtn = makeToggleBtn(seaPage, "Walk on Water: OFF", 38, 44, 13, walkOnWaterEnabled)
+
+-- عناصر تبويب FAST ATTACK
+local fastAttackBtn = makeToggleBtn(attackPage, "Fast Attack: OFF", 0, 40, 14, fastAttackEnabled)
+local multiBtn      = makeToggleBtn(attackPage, "Multi-Target All: ON", 48, 34, 12, multiTargetEnabled)
+local proxBtn       = makeToggleBtn(attackPage, "Auto on Proximity: ON", 88, 34, 12, autoProximityEnabled)
+local faceBtn       = makeToggleBtn(attackPage, "Auto-Face NPC: OFF", 128, 34, 12, autoFaceEnabled)
+
 local speedLabel
 speedLabel = makeControlRow(
+    attackPage,
     string.format("Delay: %.2fs", attackDelay),
-    210,
+    174,
     function()
         attackDelay = math.max(0.02, tonumber(string.format("%.2f", attackDelay - 0.02)))
         speedLabel.Text = string.format("Delay: %.2fs", attackDelay)
@@ -166,8 +224,9 @@ speedLabel = makeControlRow(
 
 local rangeLabel
 rangeLabel = makeControlRow(
+    attackPage,
     string.format("Range: %d", attackRange),
-    254,
+    218,
     function()
         attackRange = math.max(10, attackRange - 10)
         rangeLabel.Text = string.format("Range: %d", attackRange)
@@ -177,6 +236,36 @@ rangeLabel = makeControlRow(
         rangeLabel.Text = string.format("Range: %d", attackRange)
     end
 )
+
+local function refreshTabs()
+    local isSea = (activeTab == "THE SEA")
+    seaPage.Visible = isSea
+    attackPage.Visible = not isSea
+
+    if isSea then
+        seaTabBtn.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+        seaTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        attackTabBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+        attackTabBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+    else
+        attackTabBtn.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
+        attackTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        seaTabBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+        seaTabBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+    end
+end
+
+refreshTabs()
+
+seaTabBtn.MouseButton1Click:Connect(function()
+    activeTab = "THE SEA"
+    refreshTabs()
+end)
+
+attackTabBtn.MouseButton1Click:Connect(function()
+    activeTab = "FAST ATTACK"
+    refreshTabs()
+end)
 
 -- سحب زر KING
 local dragging, dragInput, dragStart, startPos
@@ -217,17 +306,11 @@ kingButton.MouseButton1Click:Connect(function()
     mainFrame.Visible = not mainFrame.Visible
 end)
 
-local function setToggleStyle(btn, state, onText, offText)
-    if state then
-        btn.Text = onText
-        btn.TextColor3 = Color3.fromRGB(90, 255, 140)
-        btn.BackgroundColor3 = Color3.fromRGB(20, 42, 28)
-    else
-        btn.Text = offText
-        btn.TextColor3 = Color3.fromRGB(255, 90, 90)
-        btn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
-    end
-end
+-- ربط الأزرار
+waterBtn.MouseButton1Click:Connect(function()
+    walkOnWaterEnabled = not walkOnWaterEnabled
+    setToggleStyle(waterBtn, walkOnWaterEnabled, "Walk on Water: ON", "Walk on Water: OFF")
+end)
 
 fastAttackBtn.MouseButton1Click:Connect(function()
     fastAttackEnabled = not fastAttackEnabled
@@ -249,6 +332,36 @@ faceBtn.MouseButton1Click:Connect(function()
     setToggleStyle(faceBtn, autoFaceEnabled, "Auto-Face NPC: ON", "Auto-Face NPC: OFF")
 end)
 
+-- منصة المشي على المياه
+local waterPlatform = Instance.new("Part")
+waterPlatform.Name = "KingWaterPlatform"
+waterPlatform.Size = Vector3.new(28, 1, 28)
+waterPlatform.Anchored = true
+waterPlatform.CanCollide = false
+waterPlatform.Transparency = 1
+waterPlatform.Parent = Workspace
+
+local function updateWalkOnWater(root)
+    if not walkOnWaterEnabled or not root then
+        waterPlatform.CanCollide = false
+        return
+    end
+
+    local waterLevel = 0
+    local sea = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Water")
+    if sea and sea:IsA("BasePart") then
+        waterLevel = sea.Position.Y + (sea.Size.Y * 0.5)
+    end
+
+    if root.Position.Y <= waterLevel + 6 then
+        waterPlatform.CanCollide = true
+        waterPlatform.Position = Vector3.new(root.Position.X, waterLevel - 0.5, root.Position.Z)
+    else
+        waterPlatform.CanCollide = false
+    end
+end
+
+-- أدوات القتال والأهداف
 local function getEquippedCombatTool(character)
     return character and character:FindFirstChildOfClass("Tool")
 end
@@ -359,6 +472,8 @@ RunService.Heartbeat:Connect(function()
     local root = character and character:FindFirstChild("HumanoidRootPart")
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if not character or not root or not humanoid or humanoid.Health <= 0 then return end
+
+    pcall(updateWalkOnWater, root)
 
     local tool = getEquippedCombatTool(character)
     if not tool then return end
