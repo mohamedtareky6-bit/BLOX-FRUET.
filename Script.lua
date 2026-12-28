@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Fixed Stable Build)
+-- ZEZ Blox Fruits Script (Clean Build + Hide Water VFX in Quality)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -26,8 +26,7 @@ local state = {
     boatSpeedEnabled = false,
     boatSpeed = 120,
     antiLagMedium = false,
-    removeTrees = false,
-    hideOthersVfx = false,
+    hideWaterVfx = false,
     attackDelay = 0.06,
     attackRange = 75,
     maxTargets = 12,
@@ -36,7 +35,6 @@ local state = {
 
 local lastAttack = 0
 local targetIndex = 0
-local lastOthersVfxScan = 0
 
 pcall(function()
     for _, name in ipairs({ "ZezFastAttackGui", "KingFastAttackGui" }) do
@@ -91,7 +89,7 @@ local zezGrad = Instance.new("UIGradient")
 zezGrad.Color = ColorSequence.new{
     ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 95)),
     ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 18, 36)).Value),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14))
+    ColorSequenceKeypoint.new(1, ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14)).Value)
 }
 zezGrad.Rotation = 90
 zezGrad.Parent = zezButton
@@ -99,7 +97,7 @@ zezGrad.Parent = zezButton
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 285, 0, 330)
+mainFrame.Size = UDim2.new(0, 285, 0, 320)
 mainFrame.Position = UDim2.new(0, 96, 0.5, -165)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
@@ -113,7 +111,7 @@ local function syncMainFramePosition()
     local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
     local iconAbs = zezButton.AbsolutePosition
     local frameW = mainFrame.AbsoluteSize.X > 0 and mainFrame.AbsoluteSize.X or 285
-    local frameH = mainFrame.AbsoluteSize.Y > 0 and mainFrame.AbsoluteSize.Y or 330
+    local frameH = mainFrame.AbsoluteSize.Y > 0 and mainFrame.AbsoluteSize.Y or 320
 
     local targetX = iconAbs.X + zezButton.AbsoluteSize.X + 10
     if targetX + frameW > vp.X - 10 then
@@ -351,16 +349,15 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     end
 )
 
--- Quality
-local antiLagBtn = makeToggle(qualityPage, "Anti-Lag (Medium): OFF", 6, 42, 13, false)
-local removeTreesBtn = makeToggle(qualityPage, "Remove Trees: OFF", 56, 42, 13, false)
-local hideOthersBtn = makeToggle(qualityPage, "Hide Others VFX: OFF", 106, 42, 13, false)
+-- Quality: مقلل لاج متوسط + إخفاء تأثيرات الماء
+local antiLagBtn = makeToggle(qualityPage, "Anti-Lag (Medium): OFF", 8, 44, 13, false)
+local hideWaterBtn = makeToggle(qualityPage, "Hide Water VFX: OFF", 62, 44, 13, false)
 
 local qualityInfo = Instance.new("TextLabel")
 qualityInfo.Size = UDim2.new(1, 0, 0, 74)
-qualityInfo.Position = UDim2.new(0, 0, 0, 160)
+qualityInfo.Position = UDim2.new(0, 0, 0, 118)
 qualityInfo.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-qualityInfo.Text = "Medium anti-lag, tree toggle, and Hide Others VFX (keeps your character & skills visible)."
+qualityInfo.Text = "Medium anti-lag trims emitter rates safely. Hide Water VFX disables splash/foam/ripple effects and restores on toggle off."
 qualityInfo.TextWrapped = true
 qualityInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
 qualityInfo.Font = Enum.Font.Gotham
@@ -423,78 +420,6 @@ zezButton.MouseButton1Click:Connect(function()
     end
 end)
 
--- Hide Others VFX helper
-local savedOthersVfx = {}
-
-local function isOwnCharacterDescendant(inst)
-    local char = player.Character
-    return char and inst:IsDescendantOf(char)
-end
-
-local function isOtherPlayerCharacterDescendant(inst)
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= player and plr.Character and inst:IsDescendantOf(plr.Character) then
-            return true
-        end
-    end
-    return false
-end
-
-local function isVfxClass(inst)
-    return inst:IsA("ParticleEmitter")
-        or inst:IsA("Trail")
-        or inst:IsA("Beam")
-        or inst:IsA("Fire")
-        or inst:IsA("Smoke")
-        or inst:IsA("Sparkles")
-        or inst:IsA("Highlight")
-        or inst:IsA("PointLight")
-        or inst:IsA("SurfaceLight")
-        or inst:IsA("SpotLight")
-end
-
-local function shouldHideOthersVfx(inst)
-    if not isVfxClass(inst) then return false end
-    if isOwnCharacterDescendant(inst) then return false end
-    if isOtherPlayerCharacterDescendant(inst) then return true end
-
-    local current = inst.Parent
-    while current and current ~= Workspace do
-        if current == player.Character then return false end
-        if current.Name == "Enemies" or current.Name == "Map" or current.Name == "Boats" then
-            return false
-        end
-        local lname = string.lower(current.Name)
-        if string.find(lname, "skill", 1, true)
-            or string.find(lname, "vfx", 1, true)
-            or string.find(lname, "effect", 1, true)
-            or string.find(lname, "hitbox", 1, true)
-            or string.find(lname, "slash", 1, true) then
-            return true
-        end
-        current = current.Parent
-    end
-    return false
-end
-
-local function applyHideOthersVfx(enable)
-    if enable then
-        for _, obj in ipairs(Workspace:GetDescendants()) do
-            if shouldHideOthersVfx(obj) and savedOthersVfx[obj] == nil then
-                savedOthersVfx[obj] = obj.Enabled
-                pcall(function() obj.Enabled = false end)
-            end
-        end
-    else
-        for obj, enabled in pairs(savedOthersVfx) do
-            if obj and obj.Parent then
-                pcall(function() obj.Enabled = enabled end)
-            end
-        end
-        table.clear(savedOthersVfx)
-    end
-end
-
 -- Anti-Lag (Medium) آمن
 local savedRates = {}
 local savedEffects = {}
@@ -537,7 +462,6 @@ local function applyMediumAntiLag(enable)
         if not antiLagConn then
             antiLagConn = Workspace.DescendantAdded:Connect(function(obj)
                 if not state.antiLagMedium then return end
-                if state.hideOthersVfx and shouldHideOthersVfx(obj) then return end
                 task.defer(function() trimMediumObject(obj) end)
             end)
         end
@@ -566,61 +490,97 @@ local function applyMediumAntiLag(enable)
     end
 end
 
--- Remove Trees
-local savedTreeParts = {}
+-- إخفاء/استرجاع تأثيرات الماء بأمان
+local savedWaterVfx = {}
+local savedTerrainWater = nil
+local waterVfxConn = nil
 
-local function isTreeInstance(inst)
-    local name = string.lower(inst.Name)
-    if string.find(name, "tree", 1, true)
-        or string.find(name, "palm", 1, true)
-        or string.find(name, "foliage", 1, true)
-        or string.find(name, "leaf", 1, true)
-        or string.find(name, "leaves", 1, true)
-        or string.find(name, "bush", 1, true) then
-        return true
-    end
-    local parent = inst.Parent
-    while parent and parent ~= Workspace do
-        local pname = string.lower(parent.Name)
-        if string.find(pname, "tree", 1, true)
-            or string.find(pname, "palm", 1, true)
-            or string.find(pname, "foliage", 1, true) then
-            return true
-        end
-        parent = parent.Parent
-    end
-    return false
+local function isWaterName(name)
+    local n = string.lower(name)
+    return string.find(n, "water", 1, true)
+        or string.find(n, "splash", 1, true)
+        or string.find(n, "foam", 1, true)
+        or string.find(n, "ripple", 1, true)
+        or string.find(n, "wave", 1, true)
+        or string.find(n, "bubble", 1, true)
+        or string.find(n, "spray", 1, true)
 end
 
-local function applyRemoveTrees(enable)
-    local map = Workspace:FindFirstChild("Map")
-    local roots = { map or Workspace }
+local function hideWaterObject(obj)
+    if not obj or not obj.Parent or savedWaterVfx[obj] ~= nil then return end
+    if obj.Name == "KingWaterPlatform" then return end
+
+    if obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail") then
+        local parentWater = obj.Parent and isWaterName(obj.Parent.Name)
+        if isWaterName(obj.Name) or parentWater then
+            savedWaterVfx[obj] = { kind = "enabled", enabled = obj.Enabled }
+            pcall(function() obj.Enabled = false end)
+        end
+    elseif obj:IsA("BasePart") and isWaterName(obj.Name) then
+        if obj.Name ~= "Water" then
+            savedWaterVfx[obj] = { kind = "transparency", transparency = obj.Transparency }
+            pcall(function() obj.Transparency = 1 end)
+        end
+    end
+end
+
+local function applyHideWaterVfx(enable)
+    local terrain = Workspace:FindFirstChildOfClass("Terrain")
 
     if enable then
+        if terrain and savedTerrainWater == nil then
+            pcall(function()
+                savedTerrainWater = {
+                    waveSize = terrain.WaterWaveSize,
+                    waveSpeed = terrain.WaterWaveSpeed,
+                    transparency = terrain.WaterTransparency
+                }
+                terrain.WaterWaveSize = 0
+                terrain.WaterWaveSpeed = 0
+                terrain.WaterTransparency = 1
+            end)
+        end
+
+        local roots = { Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Water"), Workspace:FindFirstChild("Boats"), terrain }
         for _, root in ipairs(roots) do
-            for _, obj in ipairs(root:GetDescendants()) do
-                if obj:IsA("BasePart") and isTreeInstance(obj) and savedTreeParts[obj] == nil then
-                    savedTreeParts[obj] = {
-                        canCollide = obj.CanCollide,
-                        partTransparency = obj.Transparency
-                    }
-                    pcall(function()
-                        obj.Transparency = 1
-                        obj.CanCollide = false
-                    end)
+            if root then
+                for _, obj in ipairs(root:GetDescendants()) do
+                    hideWaterObject(obj)
                 end
             end
         end
+
+        if not waterVfxConn then
+            waterVfxConn = Workspace.DescendantAdded:Connect(function(obj)
+                if not state.hideWaterVfx then return end
+                task.defer(hideWaterObject, obj)
+            end)
+        end
     else
-        for obj, data in pairs(savedTreeParts) do
+        if waterVfxConn then
+            waterVfxConn:Disconnect()
+            waterVfxConn = nil
+        end
+
+        for obj, data in pairs(savedWaterVfx) do
             if obj and obj.Parent then
-                pcall(function()
-                    obj.Transparency = data.partTransparency
-                    obj.CanCollide = data.canCollide
-                end)
+                if data.kind == "enabled" then
+                    pcall(function() obj.Enabled = data.enabled end)
+                elseif data.kind == "transparency" then
+                    pcall(function() obj.Transparency = data.transparency end)
+                end
             end
         end
-        table.clear(savedTreeParts)
+        table.clear(savedWaterVfx)
+
+        if terrain and savedTerrainWater then
+            pcall(function()
+                terrain.WaterWaveSize = savedTerrainWater.waveSize
+                terrain.WaterWaveSpeed = savedTerrainWater.waveSpeed
+                terrain.WaterTransparency = savedTerrainWater.transparency
+            end)
+            savedTerrainWater = nil
+        end
     end
 end
 
@@ -630,16 +590,10 @@ antiLagBtn.MouseButton1Click:Connect(function()
     pcall(applyMediumAntiLag, state.antiLagMedium)
 end)
 
-removeTreesBtn.MouseButton1Click:Connect(function()
-    state.removeTrees = not state.removeTrees
-    styleToggle(removeTreesBtn, state.removeTrees, "Remove Trees: ON", "Remove Trees: OFF")
-    pcall(applyRemoveTrees, state.removeTrees)
-end)
-
-hideOthersBtn.MouseButton1Click:Connect(function()
-    state.hideOthersVfx = not state.hideOthersVfx
-    styleToggle(hideOthersBtn, state.hideOthersVfx, "Hide Others VFX: ON", "Hide Others VFX: OFF")
-    pcall(applyHideOthersVfx, state.hideOthersVfx)
+hideWaterBtn.MouseButton1Click:Connect(function()
+    state.hideWaterVfx = not state.hideWaterVfx
+    styleToggle(hideWaterBtn, state.hideWaterVfx, "Hide Water VFX: ON", "Hide Water VFX: OFF")
+    pcall(applyHideWaterVfx, state.hideWaterVfx)
 end)
 
 waterBtn.MouseButton1Click:Connect(function()
@@ -825,18 +779,13 @@ RunService.Heartbeat:Connect(function()
     pcall(updateWater, root)
     pcall(updateBoat, char)
 
-    local now = os.clock()
-    if state.hideOthersVfx and (now - lastOthersVfxScan >= 0.4) then
-        lastOthersVfxScan = now
-        pcall(applyHideOthersVfx, true)
-    end
-
     local tool = char:FindFirstChildOfClass("Tool")
     if not tool then return end
 
     local targets = getTargets(root.Position)
     if not ((state.fastAttack or state.autoProximity) and #targets > 0) then return end
 
+    local now = os.clock()
     if now - lastAttack >= state.attackDelay then
         lastAttack = now
         pcall(doAttack, targets, tool)
