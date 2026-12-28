@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Clean Build: Square Red ZEZ Icon + Slider Max 300 + THE SEA + FAST ATTACK + QUALITY)
+-- ZEZ Blox Fruits Script (Lightweight Build)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -26,14 +26,18 @@ local state = {
     boatSpeedEnabled = false,
     boatSpeed = 120,
     antiLagMedium = false,
-    attackDelay = 0.06,
+    attackDelay = 0.08,
     attackRange = 75,
-    maxTargets = 12,
+    maxTargets = 10,
     activeTab = "THE SEA"
 }
 
 local lastAttack = 0
+local lastScan = 0
 local targetIndex = 0
+local cachedTargets = {}
+local cachedBoatSeat = nil
+local lastBoatCheck = 0
 
 pcall(function()
     for _, name in ipairs({ "ZezFastAttackGui", "KingFastAttackGui" }) do
@@ -86,7 +90,7 @@ stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
 local zezGrad = Instance.new("UIGradient")
 zezGrad.Color = ColorSequence.new({
     ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 95)),
-    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 18, 36)),
+    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(235, 18, 36)),
     ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14))
 })
 zezGrad.Rotation = 90
@@ -307,9 +311,9 @@ local proxBtn       = makeToggle(attackPage, "Auto on Proximity: ON", 88, 34, 12
 local faceBtn       = makeToggle(attackPage, "Auto-Face NPC: OFF", 128, 34, 12, false)
 
 local speedLabel
-speedLabel = makeStepper(attackPage, "Delay: 0.06s", 174,
+speedLabel = makeStepper(attackPage, "Delay: 0.08s", 174,
     function()
-        state.attackDelay = math.max(0.02, tonumber(string.format("%.2f", state.attackDelay - 0.02)))
+        state.attackDelay = math.max(0.04, tonumber(string.format("%.2f", state.attackDelay - 0.02)))
         speedLabel.Text = string.format("Delay: %.2fs", state.attackDelay)
     end,
     function()
@@ -330,14 +334,14 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     end
 )
 
--- Quality: مقلل لاج متوسط فقط
+-- Quality: مقلل لاج متوسط خفيف
 local antiLagBtn = makeToggle(qualityPage, "Anti-Lag (Medium): OFF", 8, 46, 13, false)
 
 local qualityInfo = Instance.new("TextLabel")
 qualityInfo.Size = UDim2.new(1, 0, 0, 70)
 qualityInfo.Position = UDim2.new(0, 0, 0, 68)
 qualityInfo.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-qualityInfo.Text = "Medium reduction only: trims emitter rates safely and restores visuals on toggle off."
+qualityInfo.Text = "Lightweight medium reduction: shadows & new emitters only, no heavy full-map scans."
 qualityInfo.TextWrapped = true
 qualityInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
 qualityInfo.Font = Enum.Font.Gotham
@@ -399,23 +403,32 @@ zezButton.MouseButton1Click:Connect(function()
     end
 end)
 
--- Anti-Lag (Medium) آمن
-local savedRates = {}
-local savedEffects = {}
+-- Anti-Lag (Medium) خفيف بدون مسح شامل للخريطة
 local savedLighting = {}
 local antiLagConn = nil
+local queuedEmitters = {}
+local flushingEmitters = false
 
-local function trimMediumObject(obj)
-    if not obj or not obj.Parent then return end
-    if obj:IsA("ParticleEmitter") then
-        if savedRates[obj] == nil then savedRates[obj] = obj.Rate end
-        pcall(function()
-            obj.Rate = math.max(2, math.floor(savedRates[obj] * 0.6))
-        end)
-    elseif obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
-        if savedEffects[obj] == nil then savedEffects[obj] = obj.Enabled end
-        pcall(function() obj.Enabled = false end)
-    end
+local function flushEmitters()
+    if flushingEmitters then return end
+    flushingEmitters = true
+    task.spawn(function()
+        local count = 0
+        while #queuedEmitters > 0 and state.antiLagMedium do
+            local emitter = table.remove(queuedEmitters)
+            if emitter and emitter.Parent then
+                pcall(function()
+                    emitter.Rate = math.max(3, math.floor(emitter.Rate * 0.65))
+                end)
+            end
+            count += 1
+            if count % 60 == 0 then
+                task.wait()
+            end
+        end
+        table.clear(queuedEmitters)
+        flushingEmitters = false
+    end)
 end
 
 local function applyMediumAntiLag(enable)
@@ -434,14 +447,15 @@ local function applyMediumAntiLag(enable)
             Lighting.EnvironmentDiffuseScale = 0.5
         end)
 
-        for _, obj in ipairs(Workspace:GetDescendants()) do
-            trimMediumObject(obj)
-        end
-
         if not antiLagConn then
             antiLagConn = Workspace.DescendantAdded:Connect(function(obj)
                 if not state.antiLagMedium then return end
-                task.defer(function() trimMediumObject(obj) end)
+                if obj:IsA("ParticleEmitter") then
+                    table.insert(queuedEmitters, obj)
+                    flushEmitters()
+                elseif obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
+                    pcall(function() obj.Enabled = false end)
+                end
             end)
         end
     else
@@ -449,16 +463,7 @@ local function applyMediumAntiLag(enable)
             antiLagConn:Disconnect()
             antiLagConn = nil
         end
-
-        for obj, rate in pairs(savedRates) do
-            if obj and obj.Parent then pcall(function() obj.Rate = rate end) end
-        end
-        table.clear(savedRates)
-
-        for obj, enabled in pairs(savedEffects) do
-            if obj and obj.Parent then pcall(function() obj.Enabled = enabled end) end
-        end
-        table.clear(savedEffects)
+        table.clear(queuedEmitters)
 
         pcall(function()
             if savedLighting.GlobalShadows ~= nil then Lighting.GlobalShadows = savedLighting.GlobalShadows end
@@ -510,8 +515,8 @@ waterPlatform.Transparency = 1
 waterPlatform.Parent = Workspace
 
 local function updateWater(root)
-    if not state.walkOnWater or not root then
-        waterPlatform.CanCollide = false
+    if not state.walkOnWater then
+        if waterPlatform.CanCollide then waterPlatform.CanCollide = false end
         return
     end
     local waterY = 0
@@ -522,36 +527,43 @@ local function updateWater(root)
     if root.Position.Y <= waterY + 6 then
         waterPlatform.CanCollide = true
         waterPlatform.Position = Vector3.new(root.Position.X, waterY - 0.5, root.Position.Z)
-    else
+    elseif waterPlatform.CanCollide then
         waterPlatform.CanCollide = false
     end
 end
 
--- القارب والسرعة
-local function findBoat(character)
-    local hum = character and character:FindFirstChildOfClass("Humanoid")
-    local root = character and character:FindFirstChild("HumanoidRootPart")
+-- القارب والسرعة (مع كاش للمقعد)
+local function findBoat(character, now)
+    local hum = character:FindFirstChildOfClass("Humanoid")
     local seat = hum and hum.SeatPart
     if seat and (seat:IsA("VehicleSeat") or seat:IsA("Seat")) then
-        return seat, seat:FindFirstAncestorOfClass("Model")
+        cachedBoatSeat = seat
+        return seat
     end
-    if not root then return nil, nil end
-    local boatsFolder = Workspace:FindFirstChild("Boats")
+    if cachedBoatSeat and cachedBoatSeat.Parent and (now - lastBoatCheck < 0.6) then
+        return cachedBoatSeat
+    end
+    lastBoatCheck = now
+    cachedBoatSeat = nil
+
+    local root = character:FindFirstChild("HumanoidRootPart")
+    local boatsFolder = root and Workspace:FindFirstChild("Boats")
     if boatsFolder then
         for _, m in ipairs(boatsFolder:GetChildren()) do
             local s = m:FindFirstChildWhichIsA("VehicleSeat", true) or m:FindFirstChildWhichIsA("Seat", true)
             local p = m.PrimaryPart or s
             if s and p and (p.Position - root.Position).Magnitude <= 30 then
-                return s, m
+                cachedBoatSeat = s
+                return s
             end
         end
     end
-    return nil, nil
+    return nil
 end
 
-local function updateBoat(character)
+local function updateBoat(character, now)
     if not state.boatSpeedEnabled then return end
-    local seat, boat = findBoat(character)
+    local seat = findBoat(character, now)
     if not seat then return end
 
     local cap = math.clamp(state.boatSpeed, 0, MAX_BOAT_SPEED)
@@ -567,37 +579,33 @@ local function updateBoat(character)
             end
         end
     end
-    if boat then
-        for _, d in ipairs(boat:GetDescendants()) do
-            if d:IsA("BodyVelocity") then
-                d.MaxForce = Vector3.new(1e5, 0, 1e5)
-            end
-        end
-    end
 end
 
--- الهجوم
-local function getTargets(origin)
-    local out = {}
+-- الهجوم (فحص دوري مخفف)
+local function scanTargets(origin)
+    table.clear(cachedTargets)
     local enemies = Workspace:FindFirstChild("Enemies")
-    if not enemies then return out end
+    if not enemies then return end
+
+    local maxR2 = state.attackRange * state.attackRange
     for _, m in ipairs(enemies:GetChildren()) do
         local hum = m:FindFirstChildOfClass("Humanoid")
         local hrp = m:FindFirstChild("HumanoidRootPart")
         if hum and hrp and hum.Health > 0 then
-            local d = (hrp.Position - origin).Magnitude
-            if d <= state.attackRange then
-                table.insert(out, {model = m, part = hrp, dist = d})
+            local d = hrp.Position - origin
+            local d2 = d.X * d.X + d.Y * d.Y + d.Z * d.Z
+            if d2 <= maxR2 then
+                table.insert(cachedTargets, {model = m, part = hrp, dist2 = d2})
             end
         end
     end
-    table.sort(out, function(a, b) return a.dist < b.dist end)
-    if #out > state.maxTargets then
-        local t = {}
-        for i = 1, state.maxTargets do t[i] = out[i] end
-        return t
+
+    table.sort(cachedTargets, function(a, b) return a.dist2 < b.dist2 end)
+    if #cachedTargets > state.maxTargets then
+        for i = #cachedTargets, state.maxTargets + 1, -1 do
+            cachedTargets[i] = nil
+        end
     end
-    return out
 end
 
 local function clickTool(tool)
@@ -655,18 +663,21 @@ RunService.Heartbeat:Connect(function()
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     if not char or not root or not hum or hum.Health <= 0 then return end
 
-    pcall(updateWater, root)
-    pcall(updateBoat, char)
+    local now = os.clock()
+    if state.walkOnWater then pcall(updateWater, root) elseif waterPlatform.CanCollide then waterPlatform.CanCollide = false end
+    if state.boatSpeedEnabled then pcall(updateBoat, char, now) end
 
+    if not (state.fastAttack or state.autoProximity) then return end
     local tool = char:FindFirstChildOfClass("Tool")
     if not tool then return end
 
-    local targets = getTargets(root.Position)
-    if not ((state.fastAttack or state.autoProximity) and #targets > 0) then return end
+    if now - lastScan >= 0.12 then
+        lastScan = now
+        pcall(scanTargets, root.Position)
+    end
 
-    local now = os.clock()
-    if now - lastAttack >= state.attackDelay then
+    if #cachedTargets > 0 and (now - lastAttack >= state.attackDelay) then
         lastAttack = now
-        pcall(doAttack, targets, tool)
+        pcall(doAttack, cachedTargets, tool)
     end
 end)
