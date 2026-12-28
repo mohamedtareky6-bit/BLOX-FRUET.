@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Clean Build + Hide Water VFX in Quality)
+-- ZEZ Blox Fruits Script (Full Fixed Build)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -86,11 +86,11 @@ round(zezButton, 10)
 stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
 
 local zezGrad = Instance.new("UIGradient")
-zezGrad.Color = ColorSequence.new{
+zezGrad.Color = ColorSequence.new({
     ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 95)),
-    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 18, 36)).Value),
-    ColorSequenceKeypoint.new(1, ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14)).Value)
-}
+    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(235, 18, 36)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14))
+})
 zezGrad.Rotation = 90
 zezGrad.Parent = zezButton
 
@@ -349,7 +349,7 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     end
 )
 
--- Quality: مقلل لاج متوسط + إخفاء تأثيرات الماء
+-- Quality: مقلل لاج متوسط + إخفاء تأثيرات وخطوط الماء
 local antiLagBtn = makeToggle(qualityPage, "Anti-Lag (Medium): OFF", 8, 44, 13, false)
 local hideWaterBtn = makeToggle(qualityPage, "Hide Water VFX: OFF", 62, 44, 13, false)
 
@@ -357,7 +357,7 @@ local qualityInfo = Instance.new("TextLabel")
 qualityInfo.Size = UDim2.new(1, 0, 0, 74)
 qualityInfo.Position = UDim2.new(0, 0, 0, 118)
 qualityInfo.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-qualityInfo.Text = "Medium anti-lag trims emitter rates safely. Hide Water VFX disables splash/foam/ripple effects and restores on toggle off."
+qualityInfo.Text = "Medium anti-lag trims emitter rates safely. Hide Water VFX disables splash/foam/water textures and restores on toggle off."
 qualityInfo.TextWrapped = true
 qualityInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
 qualityInfo.Font = Enum.Font.Gotham
@@ -490,8 +490,9 @@ local function applyMediumAntiLag(enable)
     end
 end
 
--- إخفاء/استرجاع تأثيرات الماء بأمان
+-- إخفاء/استرجاع تأثيرات وخطوط الماء بأمان
 local savedWaterVfx = {}
+local savedWaterLines = {}
 local savedTerrainWater = nil
 local waterVfxConn = nil
 
@@ -504,23 +505,36 @@ local function isWaterName(name)
         or string.find(n, "wave", 1, true)
         or string.find(n, "bubble", 1, true)
         or string.find(n, "spray", 1, true)
+        or string.find(n, "sea", 1, true)
+        or string.find(n, "ocean", 1, true)
+        or string.find(n, "caustic", 1, true)
 end
 
 local function hideWaterObject(obj)
-    if not obj or not obj.Parent or savedWaterVfx[obj] ~= nil then return end
-    if obj.Name == "KingWaterPlatform" then return end
+    if not obj or not obj.Parent or obj.Name == "KingWaterPlatform" then return end
 
+    if (obj:IsA("Texture") or obj:IsA("Decal")) and savedWaterLines[obj] == nil then
+        local parentWater = obj.Parent and isWaterName(obj.Parent.Name)
+        local largeSeaPart = obj.Parent and obj.Parent:IsA("BasePart")
+            and math.abs(obj.Parent.Position.Y) < 12
+            and obj.Parent.Size.X > 80 and obj.Parent.Size.Z > 80
+        if isWaterName(obj.Name) or parentWater or largeSeaPart then
+            savedWaterLines[obj] = obj.Transparency
+            pcall(function() obj.Transparency = 1 end)
+        end
+        return
+    end
+
+    if savedWaterVfx[obj] ~= nil then return end
     if obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail") then
         local parentWater = obj.Parent and isWaterName(obj.Parent.Name)
         if isWaterName(obj.Name) or parentWater then
             savedWaterVfx[obj] = { kind = "enabled", enabled = obj.Enabled }
             pcall(function() obj.Enabled = false end)
         end
-    elseif obj:IsA("BasePart") and isWaterName(obj.Name) then
-        if obj.Name ~= "Water" then
-            savedWaterVfx[obj] = { kind = "transparency", transparency = obj.Transparency }
-            pcall(function() obj.Transparency = 1 end)
-        end
+    elseif obj:IsA("BasePart") and isWaterName(obj.Name) and obj.Name ~= "Water" then
+        savedWaterVfx[obj] = { kind = "transparency", transparency = obj.Transparency }
+        pcall(function() obj.Transparency = 1 end)
     end
 end
 
@@ -541,7 +555,13 @@ local function applyHideWaterVfx(enable)
             end)
         end
 
-        local roots = { Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Water"), Workspace:FindFirstChild("Boats"), terrain }
+        local roots = {
+            Workspace:FindFirstChild("Map"),
+            Workspace:FindFirstChild("Sea"),
+            Workspace:FindFirstChild("Water"),
+            Workspace:FindFirstChild("Boats"),
+            terrain
+        }
         for _, root in ipairs(roots) do
             if root then
                 for _, obj in ipairs(root:GetDescendants()) do
@@ -561,6 +581,13 @@ local function applyHideWaterVfx(enable)
             waterVfxConn:Disconnect()
             waterVfxConn = nil
         end
+
+        for obj, tr in pairs(savedWaterLines) do
+            if obj and obj.Parent then
+                pcall(function() obj.Transparency = tr end)
+            end
+        end
+        table.clear(savedWaterLines)
 
         for obj, data in pairs(savedWaterVfx) do
             if obj and obj.Parent then
