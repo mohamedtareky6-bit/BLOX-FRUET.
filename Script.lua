@@ -1,20 +1,25 @@
--- Blox Fruits Fast Attack UI (KING Toggle + Range + Click)
+-- Blox Fruits Fast Attack UI (KING Toggle + Sword/Melee Auto Proximity)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
-local VirtualInputManager = game:GetService("VirtualInputManager")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local camera = Workspace.CurrentCamera
 
+local vim = nil
+pcall(function()
+    vim = game:GetService("VirtualInputManager")
+end)
+
 -- إعدادات الحالة
 local fastAttackEnabled = false
+local autoProximityEnabled = true
 local autoFaceEnabled = true
-local attackDelay = 0.06 -- ثواني بين كل ضربة
-local attackRange = 80   -- نطاق البحث عن الأهداف (Studs)
+local attackDelay = 0.06
+local attackRange = 75
 local lastAttack = 0
 
 -- حذف واجهة سابقة إن وجدت
@@ -23,17 +28,30 @@ if existingGui then
     existingGui:Destroy()
 end
 
--- إنشاء ScreenGui
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "KingFastAttackGui"
 screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
--- زر KING لفتح وإغلاق القائمة
+local function addCorner(parent, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius)
+    c.Parent = parent
+end
+
+local function addStroke(parent, color, thickness)
+    local s = Instance.new("UIStroke")
+    s.Color = color
+    s.Thickness = thickness
+    s.Parent = parent
+end
+
+-- زر KING
 local kingButton = Instance.new("TextButton")
 kingButton.Name = "KingToggle"
 kingButton.Size = UDim2.new(0, 95, 0, 38)
-kingButton.Position = UDim2.new(0, 20, 0.5, -120)
+kingButton.Position = UDim2.new(0, 20, 0.5, -135)
 kingButton.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 kingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 kingButton.Font = Enum.Font.GothamBold
@@ -41,30 +59,21 @@ kingButton.TextSize = 16
 kingButton.Text = "KING"
 kingButton.BorderSizePixel = 0
 kingButton.Parent = screenGui
+addCorner(kingButton, 8)
+addStroke(kingButton, Color3.fromRGB(70, 70, 70), 1.2)
 
-Instance.new("UICorner", kingButton).CornerRadius = UDim.new(0, 8)
-local kingStroke = Instance.new("UIStroke")
-kingStroke.Color = Color3.fromRGB(70, 70, 70)
-kingStroke.Thickness = 1.2
-kingStroke.Parent = kingButton
-
--- القائمة السوداء الرئيسية
+-- القائمة السوداء
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 245, 0, 225)
-mainFrame.Position = UDim2.new(0, 125, 0.5, -120)
+mainFrame.Size = UDim2.new(0, 255, 0, 265)
+mainFrame.Position = UDim2.new(0, 125, 0.5, -135)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
 mainFrame.Parent = screenGui
+addCorner(mainFrame, 10)
+addStroke(mainFrame, Color3.fromRGB(55, 55, 55), 1.2)
 
-Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 10)
-local frameStroke = Instance.new("UIStroke")
-frameStroke.Color = Color3.fromRGB(55, 55, 55)
-frameStroke.Thickness = 1.2
-frameStroke.Parent = mainFrame
-
--- العنوان
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Size = UDim2.new(1, -20, 0, 30)
 titleLabel.Position = UDim2.new(0, 10, 0, 6)
@@ -76,7 +85,6 @@ titleLabel.TextSize = 14
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.Parent = mainFrame
 
--- زر تفعيل/إلغاء Fast Attack
 local fastAttackBtn = Instance.new("TextButton")
 fastAttackBtn.Size = UDim2.new(1, -24, 0, 38)
 fastAttackBtn.Position = UDim2.new(0, 12, 0, 42)
@@ -87,12 +95,23 @@ fastAttackBtn.TextSize = 14
 fastAttackBtn.Text = "Fast Attack: OFF"
 fastAttackBtn.BorderSizePixel = 0
 fastAttackBtn.Parent = mainFrame
-Instance.new("UICorner", fastAttackBtn).CornerRadius = UDim.new(0, 8)
+addCorner(fastAttackBtn, 8)
 
--- زر Auto-Face (توجيه نحو أقرب NPC)
+local proxBtn = Instance.new("TextButton")
+proxBtn.Size = UDim2.new(1, -24, 0, 32)
+proxBtn.Position = UDim2.new(0, 12, 0, 86)
+proxBtn.BackgroundColor3 = Color3.fromRGB(20, 42, 28)
+proxBtn.TextColor3 = Color3.fromRGB(90, 255, 140)
+proxBtn.Font = Enum.Font.GothamBold
+proxBtn.TextSize = 12
+proxBtn.Text = "Auto on Proximity: ON"
+proxBtn.BorderSizePixel = 0
+proxBtn.Parent = mainFrame
+addCorner(proxBtn, 8)
+
 local faceBtn = Instance.new("TextButton")
 faceBtn.Size = UDim2.new(1, -24, 0, 32)
-faceBtn.Position = UDim2.new(0, 12, 0, 86)
+faceBtn.Position = UDim2.new(0, 12, 0, 124)
 faceBtn.BackgroundColor3 = Color3.fromRGB(20, 42, 28)
 faceBtn.TextColor3 = Color3.fromRGB(90, 255, 140)
 faceBtn.Font = Enum.Font.GothamBold
@@ -100,79 +119,69 @@ faceBtn.TextSize = 12
 faceBtn.Text = "Auto-Face NPC: ON"
 faceBtn.BorderSizePixel = 0
 faceBtn.Parent = mainFrame
-Instance.new("UICorner", faceBtn).CornerRadius = UDim.new(0, 8)
+addCorner(faceBtn, 8)
 
--- تحكم بالسرعة (- / +)
-local speedLabel = Instance.new("TextLabel")
-speedLabel.Size = UDim2.new(0.55, 0, 0, 30)
-speedLabel.Position = UDim2.new(0, 12, 0, 128)
-speedLabel.BackgroundTransparency = 1
-speedLabel.Text = string.format("Delay: %.2fs", attackDelay)
-speedLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
-speedLabel.Font = Enum.Font.Gotham
-speedLabel.TextSize = 12
-speedLabel.TextXAlignment = Enum.TextXAlignment.Left
-speedLabel.Parent = mainFrame
+local function makeControlRow(labelText, yPos, minusCallback, plusCallback)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0.56, 0, 0, 30)
+    lbl.Position = UDim2.new(0, 12, 0, yPos)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = labelText
+    lbl.TextColor3 = Color3.fromRGB(180, 180, 180)
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 12
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = mainFrame
 
-local minusDelayBtn = Instance.new("TextButton")
-minusDelayBtn.Size = UDim2.new(0, 36, 0, 28)
-minusDelayBtn.Position = UDim2.new(1, -86, 0, 129)
-minusDelayBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
-minusDelayBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-minusDelayBtn.Font = Enum.Font.GothamBold
-minusDelayBtn.TextSize = 16
-minusDelayBtn.Text = "-"
-minusDelayBtn.BorderSizePixel = 0
-minusDelayBtn.Parent = mainFrame
-Instance.new("UICorner", minusDelayBtn).CornerRadius = UDim.new(0, 6)
+    local function makeBtn(txt, xOff)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.new(0, 36, 0, 28)
+        b.Position = UDim2.new(1, xOff, 0, yPos + 1)
+        b.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+        b.TextColor3 = Color3.fromRGB(255, 255, 255)
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 16
+        b.Text = txt
+        b.BorderSizePixel = 0
+        b.Parent = mainFrame
+        addCorner(b, 6)
+        return b
+    end
 
-local plusDelayBtn = Instance.new("TextButton")
-plusDelayBtn.Size = UDim2.new(0, 36, 0, 28)
-plusDelayBtn.Position = UDim2.new(1, -44, 0, 129)
-plusDelayBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
-plusDelayBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-plusDelayBtn.Font = Enum.Font.GothamBold
-plusDelayBtn.TextSize = 16
-plusDelayBtn.Text = "+"
-plusDelayBtn.BorderSizePixel = 0
-plusDelayBtn.Parent = mainFrame
-Instance.new("UICorner", plusDelayBtn).CornerRadius = UDim.new(0, 6)
+    local minusB = makeBtn("-", -86)
+    local plusB  = makeBtn("+", -44)
+    minusB.MouseButton1Click:Connect(minusCallback)
+    plusB.MouseButton1Click:Connect(plusCallback)
+    return lbl
+end
 
--- تحكم بالرينج (- / +)
-local rangeLabel = Instance.new("TextLabel")
-rangeLabel.Size = UDim2.new(0.55, 0, 0, 30)
-rangeLabel.Position = UDim2.new(0, 12, 0, 172)
-rangeLabel.BackgroundTransparency = 1
-rangeLabel.Text = string.format("Range: %d", attackRange)
-rangeLabel.TextColor3 = Color3.fromRGB(180, 180, 180)
-rangeLabel.Font = Enum.Font.Gotham
-rangeLabel.TextSize = 12
-rangeLabel.TextXAlignment = Enum.TextXAlignment.Left
-rangeLabel.Parent = mainFrame
+local speedLabel
+speedLabel = makeControlRow(
+    string.format("Delay: %.2fs", attackDelay),
+    168,
+    function()
+        attackDelay = math.max(0.02, tonumber(string.format("%.2f", attackDelay - 0.02)))
+        speedLabel.Text = string.format("Delay: %.2fs", attackDelay)
+    end,
+    function()
+        attackDelay = math.min(0.50, tonumber(string.format("%.2f", attackDelay + 0.02)))
+        speedLabel.Text = string.format("Delay: %.2fs", attackDelay)
+    end
+)
 
-local minusRangeBtn = Instance.new("TextButton")
-minusRangeBtn.Size = UDim2.new(0, 36, 0, 28)
-minusRangeBtn.Position = UDim2.new(1, -86, 0, 173)
-minusRangeBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
-minusRangeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-minusRangeBtn.Font = Enum.Font.GothamBold
-minusRangeBtn.TextSize = 16
-minusRangeBtn.Text = "-"
-minusRangeBtn.BorderSizePixel = 0
-minusRangeBtn.Parent = mainFrame
-Instance.new("UICorner", minusRangeBtn).CornerRadius = UDim.new(0, 6)
-
-local plusRangeBtn = Instance.new("TextButton")
-plusRangeBtn.Size = UDim2.new(0, 36, 0, 28)
-plusRangeBtn.Position = UDim2.new(1, -44, 0, 173)
-plusRangeBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
-plusRangeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-plusRangeBtn.Font = Enum.Font.GothamBold
-plusRangeBtn.TextSize = 16
-plusRangeBtn.Text = "+"
-plusRangeBtn.BorderSizePixel = 0
-plusRangeBtn.Parent = mainFrame
-Instance.new("UICorner", plusRangeBtn).CornerRadius = UDim.new(0, 6)
+local rangeLabel
+rangeLabel = makeControlRow(
+    string.format("Range: %d", attackRange),
+    212,
+    function()
+        attackRange = math.max(10, attackRange - 10)
+        rangeLabel.Text = string.format("Range: %d", attackRange)
+    end,
+    function()
+        attackRange = math.min(300, attackRange + 10)
+        rangeLabel.Text = string.format("Range: %d", attackRange)
+    end
+)
 
 -- سحب زر KING
 local dragging, dragInput, dragStart, startPos
@@ -184,4 +193,178 @@ kingButton.InputBegan:Connect(function(input)
         input.Changed:Connect(function()
             if input.UserInputState == Enum.UserInputState.End then
                 dragging = false
-            
+            end
+        end)
+    end
+end)
+
+kingButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        kingButton.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+        mainFrame.Position = UDim2.new(
+            kingButton.Position.X.Scale, kingButton.Position.X.Offset + 105,
+            kingButton.Position.Y.Scale, kingButton.Position.Y.Offset
+        )
+    end
+end)
+
+kingButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+end)
+
+local function setToggleStyle(btn, state, onText, offText)
+    if state then
+        btn.Text = onText
+        btn.TextColor3 = Color3.fromRGB(90, 255, 140)
+        btn.BackgroundColor3 = Color3.fromRGB(20, 42, 28)
+    else
+        btn.Text = offText
+        btn.TextColor3 = Color3.fromRGB(255, 90, 90)
+        btn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    end
+end
+
+fastAttackBtn.MouseButton1Click:Connect(function()
+    fastAttackEnabled = not fastAttackEnabled
+    setToggleStyle(fastAttackBtn, fastAttackEnabled, "Fast Attack: ON", "Fast Attack: OFF")
+end)
+
+proxBtn.MouseButton1Click:Connect(function()
+    autoProximityEnabled = not autoProximityEnabled
+    setToggleStyle(proxBtn, autoProximityEnabled, "Auto on Proximity: ON", "Auto on Proximity: OFF")
+end)
+
+faceBtn.MouseButton1Click:Connect(function()
+    autoFaceEnabled = not autoFaceEnabled
+    setToggleStyle(faceBtn, autoFaceEnabled, "Auto-Face NPC: ON", "Auto-Face NPC: OFF")
+end)
+
+-- التحقق من أن الأداة الحالية سيف أو أسلوب قتال
+local function getEquippedCombatTool(character)
+    local tool = character and character:FindFirstChildOfClass("Tool")
+    if not tool then return nil end
+
+    local toolTip = tostring(tool.ToolTip or ""):lower()
+    if toolTip == "sword" or toolTip == "melee" or toolTip == "fighting style" then
+        return tool
+    end
+
+    -- احتياط: استبعاد الفواكه/الأدوات غير القتالية الواضحة إذا لم يكن ToolTip محدداً
+    if tool:FindFirstChild("Handle") or tool:FindFirstChild("LeftClickRemote") then
+        return tool
+    end
+
+    return tool
+end
+
+local function getTargetsInRange(originPos)
+    local targets = {}
+    local closestHRP = nil
+    local closestDist = math.huge
+
+    local enemiesFolder = Workspace:FindFirstChild("Enemies")
+    if enemiesFolder then
+        for _, model in ipairs(enemiesFolder:GetChildren()) do
+            local humanoid = model:FindFirstChildOfClass("Humanoid")
+            local hrp = model:FindFirstChild("HumanoidRootPart")
+            if humanoid and hrp and humanoid.Health > 0 then
+                local dist = (hrp.Position - originPos).Magnitude
+                if dist <= attackRange then
+                    table.insert(targets, {model = model, part = hrp})
+                    if dist < closestDist then
+                        closestDist = dist
+                        closestHRP = hrp
+                    end
+                end
+            end
+        end
+    end
+
+    return targets, closestHRP
+end
+
+local function fireClick(tool)
+    if type(mouse1click) == "function" then
+        pcall(mouse1click)
+    end
+
+    if vim then
+        pcall(function()
+            local vp = (camera and camera.ViewportSize) or Vector2.new(800, 600)
+            local x, y = vp.X * 0.5, vp.Y * 0.5
+            vim:SendMouseButtonEvent(x, y, 0, true, game, 1)
+            vim:SendMouseButtonEvent(x, y, 0, false, game, 1)
+        end)
+    end
+
+    pcall(function()
+        if tool then
+            tool:Activate()
+        end
+    end)
+end
+
+local function performAttack(targets, closestHRP, tool)
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    if autoFaceEnabled and closestHRP then
+        local lookPos = Vector3.new(closestHRP.Position.X, root.Position.Y, closestHRP.Position.Z)
+        root.CFrame = CFrame.lookAt(root.Position, lookPos)
+    end
+
+    local net = ReplicatedStorage:FindFirstChild("Modules")
+    if net and net:FindFirstChild("Net") then
+        local registerAttack = net.Net:FindFirstChild("RE/RegisterAttack")
+        local registerHit = net.Net:FindFirstChild("RE/RegisterHit")
+
+        if registerAttack then
+            pcall(function()
+                registerAttack:FireServer(0)
+            end)
+        end
+
+        if registerHit and closestHRP then
+            local hitParts = {}
+            for _, entry in ipairs(targets) do
+                table.insert(hitParts, {entry.model, entry.part})
+            end
+            pcall(function()
+                registerHit:FireServer(closestHRP, hitParts)
+            end)
+        end
+    end
+
+    fireClick(tool)
+end
+
+RunService.Heartbeat:Connect(function()
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not character or not root or not humanoid or humanoid.Health <= 0 then return end
+
+    local tool = getEquippedCombatTool(character)
+    if not tool then return end
+
+    local targets, closestHRP = getTargetsInRange(root.Position)
+    local shouldAttack = fastAttackEnabled or (autoProximityEnabled and #targets > 0)
+    if not shouldAttack or #targets == 0 then return end
+
+    local now = os.clock()
+    if now - lastAttack >= attackDelay then
+        lastAttack = now
+        pcall(performAttack, targets, closestHRP, tool)
+    end
+end)
