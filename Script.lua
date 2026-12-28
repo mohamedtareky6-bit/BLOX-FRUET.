@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Instant Boot + Hamo PlayerESP Unlimited Range + No Fruit FastAttack + Ultra-Lite + Tiny Icon + Walk on Water ON + YAS/NO Unload)
+-- ZEZ Blox Fruits Script (Instant Boot + Hamo PlayerESP Unlimited Range + No Fruit FastAttack + Fixed Steppers + Ultra-Lite + Tiny Icon + Walk on Water ON + YAS/NO Unload)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -95,7 +95,7 @@ local function bindClick(btn, fn)
 		if scriptUnloaded or busy then return end
 		busy = true; pcall(fn); task.defer(function() busy = false end)
 	end
-	btn.MouseButton1Click:Connect(fire); btn.Activated:Connect(fire)
+	btn.MouseButton1Click:Connect(fire)
 end
 
 -- أيقونة ZEZ
@@ -107,7 +107,7 @@ zezButton.Parent = screenGui; round(zezButton, 7); stroke(zezButton, Color3.from
 
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
-mainFrame.Size, mainFrame.Position = UDim2.fromOffset(320, 344), UDim2.fromOffset(72, 140)
+mainFrame.Size, mainFrame.Position = UDim2.fromOffset(320, 356), UDim2.fromOffset(72, 140)
 mainFrame.BackgroundColor3, mainFrame.BorderSizePixel, mainFrame.Active = Color3.fromRGB(12, 12, 12), 0, true
 mainFrame.Parent = screenGui; round(mainFrame, 10); stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
@@ -116,7 +116,7 @@ local function positionMainNearIcon()
 	local p, s = zezButton.AbsolutePosition, zezButton.AbsoluteSize
 	local x = p.X + s.X + 10
 	if x + 320 > vp.X - 8 then x = math.max(8, p.X - 330) end
-	mainFrame.Position = UDim2.fromOffset(x, math.clamp(p.Y, 8, math.max(8, vp.Y - 352)))
+	mainFrame.Position = UDim2.fromOffset(x, math.clamp(p.Y, 8, math.max(8, vp.Y - 364)))
 end
 task.defer(positionMainNearIcon)
 
@@ -167,17 +167,40 @@ local function makeToggle(parent, baseTxt, y, h, size, active, onClick)
 	b.Size, b.Position, b.Font, b.TextSize, b.BorderSizePixel = UDim2.new(1, 0, 0, h), UDim2.fromOffset(0, y), Enum.Font.SourceSansBold, size, 0
 	b.Parent = parent; round(b, 8); styleToggle(b, active, baseTxt); bindClick(b, function() onClick(b) end); return b
 end
+
 local function makeStepper(parent, labelText, y, onMinus, onPlus)
+	local row = Instance.new("Frame")
+	row.Size, row.Position, row.BackgroundColor3, row.BorderSizePixel, row.ZIndex =
+		UDim2.new(1, 0, 0, 34), UDim2.fromOffset(0, y), Color3.fromRGB(20, 20, 20), 0, 3
+	row.Parent = parent; round(row, 7)
+
 	local lbl = Instance.new("TextLabel")
-	lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(0.58, 0, 0, 30), UDim2.fromOffset(0, y), 1
-	lbl.Text, lbl.TextColor3, lbl.Font, lbl.TextSize, lbl.TextXAlignment = labelText, Color3.fromRGB(185, 185, 185), Enum.Font.SourceSans, 15, Enum.TextXAlignment.Left
-	lbl.Parent = parent
-	for _, cfg in ipairs({ { "-", -86, onMinus }, { "+", -44, onPlus } }) do
-		local b = Instance.new("TextButton")
-		b.Size, b.Position = UDim2.fromOffset(36, 28), UDim2.new(1, cfg[2], 0, y + 1)
-		b.BackgroundColor3, b.TextColor3, b.Text, b.BorderSizePixel = Color3.fromRGB(28, 28, 28), Color3.new(1, 1, 1), cfg[1], 0
-		b.Font, b.TextSize = Enum.Font.SourceSansBold, 18; b.Parent = parent; round(b, 6); bindClick(b, cfg[3])
-	end
+	lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, -96, 1, 0), UDim2.fromOffset(8, 0), 1
+	lbl.Text, lbl.TextColor3, lbl.Font, lbl.TextSize, lbl.TextXAlignment, lbl.ZIndex =
+		labelText, Color3.fromRGB(230, 230, 230), Enum.Font.SourceSansBold, 15, Enum.TextXAlignment.Left, 4
+	lbl.Parent = row
+
+	local minus = Instance.new("TextButton")
+	minus.Size, minus.Position = UDim2.fromOffset(38, 28), UDim2.new(1, -84, 0.5, -14)
+	minus.BackgroundColor3, minus.TextColor3, minus.Text, minus.BorderSizePixel, minus.ZIndex =
+		Color3.fromRGB(45, 18, 22), Color3.fromRGB(255, 140, 140), "-", 0, 5
+	minus.Font, minus.TextSize = Enum.Font.SourceSansBold, 20; minus.Parent = row; round(minus, 6)
+
+	local plus = Instance.new("TextButton")
+	plus.Size, plus.Position = UDim2.fromOffset(38, 28), UDim2.new(1, -42, 0.5, -14)
+	plus.BackgroundColor3, plus.TextColor3, plus.Text, plus.BorderSizePixel, plus.ZIndex =
+		Color3.fromRGB(20, 48, 30), Color3.fromRGB(110, 255, 160), "+", 0, 5
+	plus.Font, plus.TextSize = Enum.Font.SourceSansBold, 20; plus.Parent = row; round(plus, 6)
+
+	minus.MouseButton1Click:Connect(function()
+		if scriptUnloaded then return end
+		pcall(onMinus)
+	end)
+	plus.MouseButton1Click:Connect(function()
+		if scriptUnloaded then return end
+		pcall(onPlus)
+	end)
+
 	return lbl
 end
 
@@ -239,18 +262,30 @@ makeToggle(seaPage, "Boat Speed", 154, 44, 15, state.boatSpeedEnabled, function(
 
 -- FAST ATTACK
 local attackPage = pages["FAST ATTACK"]
-makeToggle(attackPage, "Fast Attack", 0, 40, 16, state.fastAttack, function(b) state.fastAttack = not state.fastAttack; styleToggle(b, state.fastAttack, "Fast Attack") end)
-makeToggle(attackPage, "Multi-Target All", 48, 34, 14, state.multiTarget, function(b) state.multiTarget = not state.multiTarget; styleToggle(b, state.multiTarget, "Multi-Target All") end)
-makeToggle(attackPage, "Auto on Proximity", 88, 34, 14, state.autoProximity, function(b) state.autoProximity = not state.autoProximity; styleToggle(b, state.autoProximity, "Auto on Proximity") end)
-makeToggle(attackPage, "Auto-Face NPC", 128, 34, 14, state.autoFace, function(b) state.autoFace = not state.autoFace; styleToggle(b, state.autoFace, "Auto-Face NPC") end)
+makeToggle(attackPage, "Fast Attack", 0, 38, 16, state.fastAttack, function(b) state.fastAttack = not state.fastAttack; styleToggle(b, state.fastAttack, "Fast Attack") end)
+makeToggle(attackPage, "Multi-Target All", 44, 32, 14, state.multiTarget, function(b) state.multiTarget = not state.multiTarget; styleToggle(b, state.multiTarget, "Multi-Target All") end)
+makeToggle(attackPage, "Auto on Proximity", 82, 32, 14, state.autoProximity, function(b) state.autoProximity = not state.autoProximity; styleToggle(b, state.autoProximity, "Auto on Proximity") end)
+makeToggle(attackPage, "Auto-Face NPC", 120, 32, 14, state.autoFace, function(b) state.autoFace = not state.autoFace; styleToggle(b, state.autoFace, "Auto-Face NPC") end)
 
-local speedLbl = makeStepper(attackPage, "Delay: 0.06s", 174,
-	function() state.attackDelay = math.max(0.02, state.attackDelay - 0.02); speedLbl.Text = string.format("Delay: %.2fs", state.attackDelay) end,
-	function() state.attackDelay = math.min(0.50, state.attackDelay + 0.02); speedLbl.Text = string.format("Delay: %.2fs", state.attackDelay) end
+local speedLbl = makeStepper(attackPage, string.format("Delay: %.2fs", state.attackDelay), 162,
+	function()
+		state.attackDelay = math.max(0.02, tonumber(string.format("%.2f", state.attackDelay - 0.02)))
+		speedLbl.Text = string.format("Delay: %.2fs", state.attackDelay)
+	end,
+	function()
+		state.attackDelay = math.min(0.50, tonumber(string.format("%.2f", state.attackDelay + 0.02)))
+		speedLbl.Text = string.format("Delay: %.2fs", state.attackDelay)
+	end
 )
-local rangeLbl = makeStepper(attackPage, "Range: 75", 218,
-	function() state.attackRange = math.max(10, state.attackRange - 10); rangeLbl.Text = "Range: " .. state.attackRange end,
-	function() state.attackRange = math.min(300, state.attackRange + 10); rangeLbl.Text = "Range: " .. state.attackRange end
+local rangeLbl = makeStepper(attackPage, "Range: " .. state.attackRange, 204,
+	function()
+		state.attackRange = math.max(10, state.attackRange - 10)
+		rangeLbl.Text = "Range: " .. state.attackRange
+	end,
+	function()
+		state.attackRange = math.min(300, state.attackRange + 10)
+		rangeLbl.Text = "Range: " .. state.attackRange
+	end
 )
 
 -- ESP Players (HamoPlayerESP - Unlimited Range)
@@ -313,27 +348,39 @@ end))
 
 -- PVP
 local pvpPage = pages["PVP"]
-makeToggle(pvpPage, "Silent (360)", 0, 36, 15, state.silentAim, function(b) state.silentAim = not state.silentAim; styleToggle(b, state.silentAim, "Silent (360)") end)
-makeToggle(pvpPage, "Cam Lock", 42, 32, 14, state.camAimbot, function(b) state.camAimbot = not state.camAimbot; styleToggle(b, state.camAimbot, "Cam Lock") end)
-makeToggle(pvpPage, "ESP Players", 80, 32, 14, state.espPlayers, function(b)
+makeToggle(pvpPage, "Silent (360)", 0, 34, 15, state.silentAim, function(b) state.silentAim = not state.silentAim; styleToggle(b, state.silentAim, "Silent (360)") end)
+makeToggle(pvpPage, "Cam Lock", 38, 30, 14, state.camAimbot, function(b) state.camAimbot = not state.camAimbot; styleToggle(b, state.camAimbot, "Cam Lock") end)
+makeToggle(pvpPage, "ESP Players", 72, 30, 14, state.espPlayers, function(b)
 	state.espPlayers = not state.espPlayers; styleToggle(b, state.espPlayers, "ESP Players")
 	if not state.espPlayers then clearEsp() else pcall(updateEsp, player.Character and player.Character:FindFirstChild("HumanoidRootPart")) end
 end)
-makeToggle(pvpPage, "Team Check", 118, 32, 14, state.pvpTeamCheck, function(b) state.pvpTeamCheck = not state.pvpTeamCheck; styleToggle(b, state.pvpTeamCheck, "Team Check") end)
+makeToggle(pvpPage, "Team Check", 106, 30, 14, state.pvpTeamCheck, function(b) state.pvpTeamCheck = not state.pvpTeamCheck; styleToggle(b, state.pvpTeamCheck, "Team Check") end)
 
-local pvpPartBtn = makeToggle(pvpPage, "Target: Head", 156, 32, 14, false, function(b)
+local pvpPartBtn = makeToggle(pvpPage, "Target: Head", 140, 30, 14, false, function(b)
 	state.pvpTargetPart = (state.pvpTargetPart == "Head") and "HumanoidRootPart" or "Head"
 	b.Text = "Target: " .. (state.pvpTargetPart == "Head" and "Head" or "Body")
 end)
 pvpPartBtn.TextColor3, pvpPartBtn.BackgroundColor3 = Color3.fromRGB(160, 220, 255), Color3.fromRGB(24, 34, 48)
 
-local distLbl = makeStepper(pvpPage, "Max Dist: 250", 194,
-	function() state.pvpMaxDist = math.max(50, state.pvpMaxDist - 50); distLbl.Text = "Max Dist: " .. state.pvpMaxDist end,
-	function() state.pvpMaxDist = math.min(1000, state.pvpMaxDist + 50); distLbl.Text = "Max Dist: " .. state.pvpMaxDist end
+local distLbl = makeStepper(pvpPage, "Max Dist: " .. state.pvpMaxDist, 178,
+	function()
+		state.pvpMaxDist = math.max(50, state.pvpMaxDist - 50)
+		distLbl.Text = "Max Dist: " .. state.pvpMaxDist
+	end,
+	function()
+		state.pvpMaxDist = math.min(1000, state.pvpMaxDist + 50)
+		distLbl.Text = "Max Dist: " .. state.pvpMaxDist
+	end
 )
-local smoothLbl = makeStepper(pvpPage, "Smooth: 0.25", 226,
-	function() state.pvpSmoothness = math.max(0.05, state.pvpSmoothness - 0.05); smoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness) end,
-	function() state.pvpSmoothness = math.min(1.00, state.pvpSmoothness + 0.05); smoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness) end
+local smoothLbl = makeStepper(pvpPage, string.format("Smooth: %.2f", state.pvpSmoothness), 218,
+	function()
+		state.pvpSmoothness = math.max(0.05, tonumber(string.format("%.2f", state.pvpSmoothness - 0.05)))
+		smoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness)
+	end,
+	function()
+		state.pvpSmoothness = math.min(1.00, tonumber(string.format("%.2f", state.pvpSmoothness + 0.05)))
+		smoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness)
+	end
 )
 
 -- Quality
