@@ -32,7 +32,8 @@ local state = {
     attackRange = 75,
     maxTargets = 12,
     activeTab = "THE SEA",
-    -- إعدادات PVP Aimbot
+    -- إعدادات PVP Aimbot + ESP
+    playerESP = false,
     silentAim = true,
     camAimbot = false,
     pvpTeamCheck = false,
@@ -79,7 +80,7 @@ end
 local zezButton = Instance.new("ImageButton")
 zezButton.Name = "ZezIcon"
 zezButton.Size = UDim2.new(0, 68, 0, 68)
-zezButton.Position = UDim2.new(0, 20, 0.5, -165)
+zezButton.Position = UDim2.new(0, 20, 0.5, -190)
 zezButton.BackgroundColor3 = Color3.fromRGB(22, 6, 9)
 zezButton.Image = ZEZ_ICON_ASSET_ID
 zezButton.ScaleType = Enum.ScaleType.Crop
@@ -91,8 +92,8 @@ stroke(zezButton, Color3.fromRGB(218, 178, 86), 2.2, 0.05)
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 320, 0, 340)
-mainFrame.Position = UDim2.new(0, 100, 0.5, -170)
+mainFrame.Size = UDim2.new(0, 320, 0, 380)
+mainFrame.Position = UDim2.new(0, 100, 0.5, -190)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
@@ -319,16 +320,17 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     end
 )
 
--- PVP: Aimbot + Silent (360)
-local silentBtn = makeToggle(pvpPage, "Silent (360): ON", 0, 38, 13, state.silentAim)
-local camAimBtn = makeToggle(pvpPage, "Cam Lock: OFF", 44, 34, 12, state.camAimbot)
-local pvpTeamBtn = makeToggle(pvpPage, "Team Check: OFF", 84, 34, 12, state.pvpTeamCheck)
-local pvpPartBtn = makeToggle(pvpPage, "Target: Head", 124, 34, 12, false)
+-- PVP: ESP Players + Aimbot + Silent (360)
+local espBtn       = makeToggle(pvpPage, "ESP Players: OFF", 0, 36, 13, state.playerESP)
+local silentBtn    = makeToggle(pvpPage, "Silent (360): ON", 42, 36, 13, state.silentAim)
+local camAimBtn    = makeToggle(pvpPage, "Cam Lock: OFF", 84, 34, 12, state.camAimbot)
+local pvpTeamBtn   = makeToggle(pvpPage, "Team Check: OFF", 124, 34, 12, state.pvpTeamCheck)
+local pvpPartBtn   = makeToggle(pvpPage, "Target: Head", 164, 34, 12, false)
 pvpPartBtn.TextColor3 = Color3.fromRGB(160, 220, 255)
 pvpPartBtn.BackgroundColor3 = Color3.fromRGB(24, 34, 48)
 
 local pvpDistLbl
-pvpDistLbl = makeStepper(pvpPage, "Max Dist: 250", 168,
+pvpDistLbl = makeStepper(pvpPage, "Max Dist: 250", 208,
     function()
         state.pvpMaxDist = math.max(50, state.pvpMaxDist - 50)
         pvpDistLbl.Text = "Max Dist: " .. state.pvpMaxDist
@@ -340,7 +342,7 @@ pvpDistLbl = makeStepper(pvpPage, "Max Dist: 250", 168,
 )
 
 local pvpSmoothLbl
-pvpSmoothLbl = makeStepper(pvpPage, "Smooth: 0.25", 206,
+pvpSmoothLbl = makeStepper(pvpPage, "Smooth: 0.25", 246,
     function()
         state.pvpSmoothness = math.max(0.05, tonumber(string.format("%.2f", state.pvpSmoothness - 0.05)))
         pvpSmoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness)
@@ -445,6 +447,95 @@ zezButton.MouseButton1Click:Connect(function()
     if not moved then mainFrame.Visible = not mainFrame.Visible end
 end)
 
+-- ===== ESP اللاعبين =====
+local function getBodyAimPart(character)
+    if not character then return nil end
+    return character:FindFirstChild("UpperTorso")
+        or character:FindFirstChild("Torso")
+        or character:FindFirstChild("HumanoidRootPart")
+        or character:FindFirstChild("Head")
+end
+
+local function getDistance(targetPos)
+    local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not root or not targetPos then return 0 end
+    return math.floor((root.Position - targetPos).Magnitude)
+end
+
+local function getTeamColor(plr)
+    local teamName = plr.Team and string.lower(plr.Team.Name) or ""
+    if string.find(teamName, "marine", 1, true) then
+        return Color3.fromRGB(0, 229, 255)
+    end
+    return Color3.fromRGB(255, 42, 85)
+end
+
+local function clearPlayerESP()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        local body = plr.Character and getBodyAimPart(plr.Character)
+        local existing = body and body:FindFirstChild("ZezPlayerESP")
+        if existing then existing:Destroy() end
+    end
+end
+
+local function updatePlayerESP()
+    if not state.playerESP then
+        clearPlayerESP()
+        return
+    end
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player and plr.Character then
+            local body = getBodyAimPart(plr.Character)
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+
+            if body and hum and hum.Health > 0 then
+                local bill = body:FindFirstChild("ZezPlayerESP")
+                if not bill then
+                    bill = Instance.new("BillboardGui")
+                    bill.Name = "ZezPlayerESP"
+                    bill.Adornee = body
+                    bill.Size = UDim2.new(0, 220, 0, 40)
+                    bill.StudsOffset = Vector3.new(0, 2.7, 0)
+                    bill.AlwaysOnTop = true
+                    bill.Parent = body
+
+                    local lbl = Instance.new("TextLabel")
+                    lbl.Name = "Label"
+                    lbl.Size = UDim2.new(1, 0, 1, 0)
+                    lbl.BackgroundTransparency = 1
+                    lbl.TextStrokeTransparency = 0.2
+                    lbl.TextSize = 13
+                    lbl.Font = Enum.Font.GothamBold
+                    lbl.Parent = bill
+                end
+
+                local lbl = bill:FindFirstChild("Label")
+                if lbl then
+                    lbl.TextColor3 = getTeamColor(plr)
+                    local dist = getDistance(body.Position)
+                    lbl.Text = string.format(">[ %s | %dm ]", plr.Name, dist)
+                end
+            elseif body and body:FindFirstChild("ZezPlayerESP") then
+                body.ZezPlayerESP:Destroy()
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    while task.wait(1.5) do
+        if state.playerESP then updatePlayerESP() end
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(plr)
+    local body = plr.Character and getBodyAimPart(plr.Character)
+    if body and body:FindFirstChild("ZezPlayerESP") then
+        body.ZezPlayerESP:Destroy()
+    end
+end)
+
 waterBtn.MouseButton1Click:Connect(function()
     state.walkOnWater = not state.walkOnWater
     styleToggle(waterBtn, state.walkOnWater, "Walk on Water: ON", "Walk on Water: OFF")
@@ -470,6 +561,11 @@ faceBtn.MouseButton1Click:Connect(function()
     styleToggle(faceBtn, state.autoFace, "Auto-Face NPC: ON", "Auto-Face NPC: OFF")
 end)
 
+espBtn.MouseButton1Click:Connect(function()
+    state.playerESP = not state.playerESP
+    styleToggle(espBtn, state.playerESP, "ESP Players: ON", "ESP Players: OFF")
+    updatePlayerESP()
+end)
 silentBtn.MouseButton1Click:Connect(function()
     state.silentAim = not state.silentAim
     styleToggle(silentBtn, state.silentAim, "Silent (360): ON", "Silent (360): OFF")
