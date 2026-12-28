@@ -25,7 +25,7 @@ local state = {
     walkOnWater = false,
     boatSpeedEnabled = false,
     boatSpeed = 120,
-    antiLagMedium = false,
+    AntiLagUsed = false,
     attackDelay = 0.06,
     attackRange = 75,
     maxTargets = 12,
@@ -328,14 +328,14 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     end
 )
 
--- Quality: مقلل لاج متوسط
-local antiLagBtn = makeToggle(qualityPage, "Anti-Lag (Medium): OFF", 8, 46, 13, false)
+-- Quality: Anti-Lag
+local antiLagBtn = makeToggle(qualityPage, "Anti-Lag: OFF", 8, 44, 13, false)
 
 local qualityInfo = Instance.new("TextLabel")
 qualityInfo.Size = UDim2.new(1, 0, 0, 66)
-qualityInfo.Position = UDim2.new(0, 0, 0, 64)
+qualityInfo.Position = UDim2.new(0, 0, 0, 62)
 qualityInfo.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-qualityInfo.Text = "Medium reduction only: trims emitter rates (~50%), keeps main visuals & water intact."
+qualityInfo.Text = "Disables shadows/fog, switches parts to SmoothPlastic, hides decals & particles."
 qualityInfo.TextWrapped = true
 qualityInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
 qualityInfo.Font = Enum.Font.Gotham
@@ -343,6 +343,30 @@ qualityInfo.TextSize = 11
 qualityInfo.BorderSizePixel = 0
 qualityInfo.Parent = qualityPage
 round(qualityInfo, 8)
+
+local function applyAntiLag()
+    if state.AntiLagUsed then return end
+    state.AntiLagUsed = true
+
+    Lighting.GlobalShadows = false
+    Lighting.FogEnd = 9e9
+
+    for _, v in ipairs(Workspace:GetDescendants()) do
+        if v:IsA("BasePart") then
+            v.Material = Enum.Material.SmoothPlastic
+            v.Reflectance = 0
+        elseif v:IsA("Decal") or v:IsA("Texture") then
+            v.Transparency = 1
+        elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then
+            v.Enabled = false
+        end
+    end
+end
+
+antiLagBtn.MouseButton1Click:Connect(function()
+    applyAntiLag()
+    styleToggle(antiLagBtn, true, "Anti-Lag: ON", "Anti-Lag: ON")
+end)
 
 local function refreshTabs()
     local tab = state.activeTab
@@ -393,81 +417,6 @@ UserInputService.InputChanged:Connect(function(input)
 end)
 zezButton.MouseButton1Click:Connect(function()
     if not moved then mainFrame.Visible = not mainFrame.Visible end
-end)
-
--- مقلل لاج متوسط (قابل للاسترجاع)
-local savedRates = {}
-local savedEffects = {}
-local savedQuality = nil
-
-local function applyMediumAntiLag(enable)
-    pcall(function()
-        local settingsObj = settings and settings()
-        local renderSettings = settingsObj and settingsObj:FindFirstChild("Rendering")
-        if renderSettings and renderSettings:FindFirstChild("QualityLevel") then
-            if enable then
-                if savedQuality == nil then
-                    savedQuality = renderSettings.QualityLevel
-                end
-                renderSettings.QualityLevel = Enum.QualityLevel.Level05
-            elseif savedQuality ~= nil then
-                renderSettings.QualityLevel = savedQuality
-                savedQuality = nil
-            end
-        end
-    end)
-
-    if enable then
-        for _, obj in ipairs(Workspace:GetDescendants()) do
-            if obj:IsA("ParticleEmitter") then
-                if savedRates[obj] == nil then
-                    savedRates[obj] = obj.Rate
-                end
-                pcall(function()
-                    obj.Rate = math.max(1, math.floor(savedRates[obj] * 0.5))
-                end)
-            elseif obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Sparkles") or obj:IsA("Fire") or obj:IsA("Smoke") then
-                if savedEffects[obj] == nil then
-                    savedEffects[obj] = obj.Enabled
-                end
-                pcall(function()
-                    if obj:IsA("Trail") or obj:IsA("Beam") then
-                        obj.Enabled = false
-                    else
-                        obj.Enabled = savedEffects[obj]
-                    end
-                end)
-            end
-        end
-
-        pcall(function()
-            Lighting.GlobalShadows = false
-        end)
-    else
-        for obj, rate in pairs(savedRates) do
-            if obj and obj.Parent then
-                pcall(function() obj.Rate = rate end)
-            end
-        end
-        table.clear(savedRates)
-
-        for obj, enabled in pairs(savedEffects) do
-            if obj and obj.Parent then
-                pcall(function() obj.Enabled = enabled end)
-            end
-        end
-        table.clear(savedEffects)
-
-        pcall(function()
-            Lighting.GlobalShadows = true
-        end)
-    end
-end
-
-antiLagBtn.MouseButton1Click:Connect(function()
-    state.antiLagMedium = not state.antiLagMedium
-    styleToggle(antiLagBtn, state.antiLagMedium, "Anti-Lag (Medium): ON", "Anti-Lag (Medium): OFF")
-    applyMediumAntiLag(state.antiLagMedium)
 end)
 
 waterBtn.MouseButton1Click:Connect(function()
