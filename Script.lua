@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Lightweight + Fixed Drag & Menu Toggle)
+-- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 300 + THE SEA + FAST ATTACK + QUALITY)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -26,18 +26,14 @@ local state = {
     boatSpeedEnabled = false,
     boatSpeed = 120,
     antiLagMedium = false,
-    attackDelay = 0.08,
+    attackDelay = 0.06,
     attackRange = 75,
-    maxTargets = 10,
+    maxTargets = 12,
     activeTab = "THE SEA"
 }
 
 local lastAttack = 0
-local lastScan = 0
 local targetIndex = 0
-local cachedTargets = {}
-local cachedBoatSeat = nil
-local lastBoatCheck = 0
 
 pcall(function()
     for _, name in ipairs({ "ZezFastAttackGui", "KingFastAttackGui" }) do
@@ -72,45 +68,42 @@ end
 -- أيقونة مربعة ZEZ حمراء
 local zezButton = Instance.new("TextButton")
 zezButton.Name = "ZezIcon"
-zezButton.Size = UDim2.new(0, 66, 0, 66)
+zezButton.Size = UDim2.new(0, 68, 0, 68)
 zezButton.Position = UDim2.new(0, 20, 0.5, -165)
 zezButton.BackgroundColor3 = Color3.fromRGB(28, 6, 10)
 zezButton.Text = "ZEZ"
 zezButton.Font = Enum.Font.FredokaOne
-zezButton.TextSize = 23
+zezButton.TextSize = 24
 zezButton.TextColor3 = Color3.fromRGB(255, 32, 48)
 zezButton.TextStrokeColor3 = Color3.fromRGB(70, 0, 8)
 zezButton.TextStrokeTransparency = 0
 zezButton.BorderSizePixel = 0
-zezButton.AutoButtonColor = false
-zezButton.ZIndex = 20
 zezButton.Parent = screenGui
 round(zezButton, 10)
 stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
 
 local zezGrad = Instance.new("UIGradient")
-zezGrad.Color = ColorSequence.new({
+zezGrad.Color = ColorSequence.new{
     ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 95)),
-    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(235, 18, 36) and Color3.fromRGB(235, 18, 36)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 18, 36)),
     ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14))
-})
+}
 zezGrad.Rotation = 90
 zezGrad.Parent = zezButton
 
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 285, 0, 315)
-mainFrame.Position = UDim2.new(0, 96, 0.5, -165)
+mainFrame.Size = UDim2.new(0, 290, 0, 320)
+mainFrame.Position = UDim2.new(0, 100, 0.5, -165)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
-mainFrame.ZIndex = 15
 mainFrame.Parent = screenGui
 round(mainFrame, 10)
 stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
--- التبويبات الثلاثة
+-- 3 تبويبات: THE SEA / FAST ATTACK / Quality
 local seaTabBtn = Instance.new("TextButton")
 seaTabBtn.Size = UDim2.new(0.333, -10, 0, 32)
 seaTabBtn.Position = UDim2.new(0, 10, 0, 10)
@@ -118,7 +111,6 @@ seaTabBtn.Font = Enum.Font.GothamBold
 seaTabBtn.TextSize = 11
 seaTabBtn.Text = "THE SEA"
 seaTabBtn.BorderSizePixel = 0
-seaTabBtn.ZIndex = 16
 seaTabBtn.Parent = mainFrame
 round(seaTabBtn, 7)
 
@@ -129,7 +121,6 @@ attackTabBtn.Font = Enum.Font.GothamBold
 attackTabBtn.TextSize = 11
 attackTabBtn.Text = "FAST ATTACK"
 attackTabBtn.BorderSizePixel = 0
-attackTabBtn.ZIndex = 16
 attackTabBtn.Parent = mainFrame
 round(attackTabBtn, 7)
 
@@ -140,7 +131,6 @@ qualityTabBtn.Font = Enum.Font.GothamBold
 qualityTabBtn.TextSize = 11
 qualityTabBtn.Text = "Quality"
 qualityTabBtn.BorderSizePixel = 0
-qualityTabBtn.ZIndex = 16
 qualityTabBtn.Parent = mainFrame
 round(qualityTabBtn, 7)
 
@@ -148,21 +138,18 @@ local seaPage = Instance.new("Frame")
 seaPage.Size = UDim2.new(1, -24, 1, -54)
 seaPage.Position = UDim2.new(0, 12, 0, 48)
 seaPage.BackgroundTransparency = 1
-seaPage.ZIndex = 16
 seaPage.Parent = mainFrame
 
 local attackPage = Instance.new("Frame")
 attackPage.Size = UDim2.new(1, -24, 1, -54)
 attackPage.Position = UDim2.new(0, 12, 0, 48)
 attackPage.BackgroundTransparency = 1
-attackPage.ZIndex = 16
 attackPage.Parent = mainFrame
 
 local qualityPage = Instance.new("Frame")
 qualityPage.Size = UDim2.new(1, -24, 1, -54)
 qualityPage.Position = UDim2.new(0, 12, 0, 48)
 qualityPage.BackgroundTransparency = 1
-qualityPage.ZIndex = 16
 qualityPage.Parent = mainFrame
 
 local function styleToggle(btn, active, onTxt, offTxt)
@@ -179,7 +166,6 @@ local function makeToggle(parent, text, y, h, size, active)
     b.TextSize = size
     b.Text = text
     b.BorderSizePixel = 0
-    b.ZIndex = 17
     b.Parent = parent
     round(b, 8)
     styleToggle(b, active, text, text)
@@ -196,7 +182,6 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 12
     lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.ZIndex = 17
     lbl.Parent = parent
 
     local function smallBtn(txt, xOff)
@@ -209,7 +194,6 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
         b.TextSize = 16
         b.Text = txt
         b.BorderSizePixel = 0
-        b.ZIndex = 17
         b.Parent = parent
         round(b, 6)
         return b
@@ -222,13 +206,12 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
     return lbl
 end
 
--- THE SEA: سلايدر سرعة المركب (0 - 300)
+-- THE SEA: شريط تحكم مباشر بالسرعة (0 - 300)
 local meterCard = Instance.new("Frame")
 meterCard.Size = UDim2.new(1, 0, 0, 78)
 meterCard.Position = UDim2.new(0, 0, 0, 4)
 meterCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 meterCard.BorderSizePixel = 0
-meterCard.ZIndex = 16
 meterCard.Parent = seaPage
 round(meterCard, 8)
 stroke(meterCard, Color3.fromRGB(55, 55, 55), 1)
@@ -242,7 +225,6 @@ speedMeterLabel.TextColor3 = Color3.fromRGB(245, 245, 245)
 speedMeterLabel.Font = Enum.Font.GothamBold
 speedMeterLabel.TextSize = 12
 speedMeterLabel.TextXAlignment = Enum.TextXAlignment.Left
-speedMeterLabel.ZIndex = 17
 speedMeterLabel.Parent = meterCard
 
 local sliderHitbox = Instance.new("TextButton")
@@ -251,7 +233,6 @@ sliderHitbox.Position = UDim2.new(0, 8, 0, 36)
 sliderHitbox.BackgroundTransparency = 1
 sliderHitbox.Text = ""
 sliderHitbox.AutoButtonColor = false
-sliderHitbox.ZIndex = 18
 sliderHitbox.Parent = meterCard
 
 local meterBg = Instance.new("Frame")
@@ -259,7 +240,6 @@ meterBg.Size = UDim2.new(1, 0, 0, 14)
 meterBg.Position = UDim2.new(0, 0, 0.5, -7)
 meterBg.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
 meterBg.BorderSizePixel = 0
-meterBg.ZIndex = 17
 meterBg.Parent = sliderHitbox
 round(meterBg, 7)
 
@@ -267,7 +247,6 @@ local meterFill = Instance.new("Frame")
 meterFill.Size = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 1, 0)
 meterFill.BackgroundColor3 = Color3.fromRGB(255, 36, 54)
 meterFill.BorderSizePixel = 0
-meterFill.ZIndex = 18
 meterFill.Parent = meterBg
 round(meterFill, 7)
 
@@ -277,7 +256,6 @@ sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
 sliderKnob.Position = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 0.5, 0)
 sliderKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 sliderKnob.BorderSizePixel = 0
-sliderKnob.ZIndex = 19
 sliderKnob.Parent = meterBg
 round(sliderKnob, 6)
 
@@ -327,9 +305,9 @@ local proxBtn       = makeToggle(attackPage, "Auto on Proximity: ON", 88, 34, 12
 local faceBtn       = makeToggle(attackPage, "Auto-Face NPC: OFF", 128, 34, 12, false)
 
 local speedLabel
-speedLabel = makeStepper(attackPage, "Delay: 0.08s", 174,
+speedLabel = makeStepper(attackPage, "Delay: 0.06s", 174,
     function()
-        state.attackDelay = math.max(0.04, tonumber(string.format("%.2f", state.attackDelay - 0.02)))
+        state.attackDelay = math.max(0.02, tonumber(string.format("%.2f", state.attackDelay - 0.02)))
         speedLabel.Text = string.format("Delay: %.2fs", state.attackDelay)
     end,
     function()
@@ -350,20 +328,19 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     end
 )
 
--- Quality: مقلل لاج متوسط خفيف فقط
+-- Quality: مقلل لاج متوسط
 local antiLagBtn = makeToggle(qualityPage, "Anti-Lag (Medium): OFF", 8, 46, 13, false)
 
 local qualityInfo = Instance.new("TextLabel")
-qualityInfo.Size = UDim2.new(1, 0, 0, 70)
-qualityInfo.Position = UDim2.new(0, 0, 0, 68)
+qualityInfo.Size = UDim2.new(1, 0, 0, 66)
+qualityInfo.Position = UDim2.new(0, 0, 0, 64)
 qualityInfo.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-qualityInfo.Text = "Lightweight medium reduction: shadows & new emitters only, no heavy full-map scans."
+qualityInfo.Text = "Medium reduction only: trims emitter rates (~50%), keeps main visuals & water intact."
 qualityInfo.TextWrapped = true
 qualityInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
 qualityInfo.Font = Enum.Font.Gotham
 qualityInfo.TextSize = 11
 qualityInfo.BorderSizePixel = 0
-qualityInfo.ZIndex = 17
 qualityInfo.Parent = qualityPage
 round(qualityInfo, 8)
 
@@ -388,155 +365,109 @@ seaTabBtn.MouseButton1Click:Connect(function() state.activeTab = "THE SEA"; refr
 attackTabBtn.MouseButton1Click:Connect(function() state.activeTab = "FAST ATTACK"; refreshTabs() end)
 qualityTabBtn.MouseButton1Click:Connect(function() state.activeTab = "Quality"; refreshTabs() end)
 
--- سحب الأيقونة وفتح/إغلاق القائمة (مضمون على الموبايل والماوس)
-local dragging = false
-local dragStartPos = Vector2.zero
-local iconStartPos = zezButton.Position
-local moved = false
-local lastToggleClock = 0
-
-local function syncMenuPos()
-    local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
-    local absPos = zezButton.AbsolutePosition
-    local x = absPos.X + zezButton.AbsoluteSize.X + 10
-    if x + 285 > vp.X - 8 then
-        x = math.max(8, absPos.X - 295)
-    end
-    local y = math.clamp(absPos.Y, 8, math.max(8, vp.Y - 323))
-    mainFrame.Position = UDim2.fromOffset(x, y)
-end
-
-local function toggleMainMenu()
-    local now = os.clock()
-    if now - lastToggleClock < 0.15 then return end
-    lastToggleClock = now
-    mainFrame.Visible = not mainFrame.Visible
-    if mainFrame.Visible then
-        syncMenuPos()
-    end
-end
-
+-- سحب الأيقونة
+local dragging, dragInput, dragStart, startPos, moved
 zezButton.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
         moved = false
-        dragStartPos = Vector2.new(input.Position.X, input.Position.Y)
-        iconStartPos = zezButton.Position
+        dragStart = input.Position
+        startPos = zezButton.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
     end
 end)
-
+zezButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
 UserInputService.InputChanged:Connect(function(input)
-    if not dragging then return end
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        local cur = Vector2.new(input.Position.X, input.Position.Y)
-        local delta = cur - dragStartPos
-        if delta.Magnitude > 8 then
-            moved = true
-        end
-        if moved then
-            zezButton.Position = UDim2.new(
-                iconStartPos.X.Scale,
-                iconStartPos.X.Offset + delta.X,
-                iconStartPos.Y.Scale,
-                iconStartPos.Y.Offset + delta.Y
-            )
-            if mainFrame.Visible then
-                syncMenuPos()
-            end
-        end
+    if input == dragInput and dragging then
+        local d = input.Position - dragStart
+        if d.Magnitude > 6 then moved = true end
+        zezButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        mainFrame.Position = UDim2.new(zezButton.Position.X.Scale, zezButton.Position.X.Offset + 80, zezButton.Position.Y.Scale, zezButton.Position.Y.Offset)
     end
 end)
-
-UserInputService.InputEnded:Connect(function(input)
-    if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
-        dragging = false
-        if not moved then
-            toggleMainMenu()
-        end
-    end
-end)
-
 zezButton.MouseButton1Click:Connect(function()
-    if not moved then
-        toggleMainMenu()
-    end
+    if not moved then mainFrame.Visible = not mainFrame.Visible end
 end)
 
--- Anti-Lag (Medium) خفيف بدون مسح شامل للخريطة
-local savedLighting = {}
-local antiLagConn = nil
-local queuedEmitters = {}
-local flushingEmitters = false
-
-local function flushEmitters()
-    if flushingEmitters then return end
-    flushingEmitters = true
-    task.spawn(function()
-        local count = 0
-        while #queuedEmitters > 0 and state.antiLagMedium do
-            local emitter = table.remove(queuedEmitters)
-            if emitter and emitter.Parent then
-                pcall(function()
-                    emitter.Rate = math.max(3, math.floor(emitter.Rate * 0.65))
-                end)
-            end
-            count += 1
-            if count % 60 == 0 then
-                task.wait()
-            end
-        end
-        table.clear(queuedEmitters)
-        flushingEmitters = false
-    end)
-end
+-- مقلل لاج متوسط (قابل للاسترجاع)
+local savedRates = {}
+local savedEffects = {}
+local savedQuality = nil
 
 local function applyMediumAntiLag(enable)
+    pcall(function()
+        local settingsObj = settings and settings()
+        local renderSettings = settingsObj and settingsObj:FindFirstChild("Rendering")
+        if renderSettings and renderSettings:FindFirstChild("QualityLevel") then
+            if enable then
+                if savedQuality == nil then
+                    savedQuality = renderSettings.QualityLevel
+                end
+                renderSettings.QualityLevel = Enum.QualityLevel.Level05
+            elseif savedQuality ~= nil then
+                renderSettings.QualityLevel = savedQuality
+                savedQuality = nil
+            end
+        end
+    end)
+
     if enable then
-        if next(savedLighting) == nil then
-            pcall(function()
-                savedLighting.GlobalShadows = Lighting.GlobalShadows
-                savedLighting.EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale
-                savedLighting.EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale
-            end)
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("ParticleEmitter") then
+                if savedRates[obj] == nil then
+                    savedRates[obj] = obj.Rate
+                end
+                pcall(function()
+                    obj.Rate = math.max(1, math.floor(savedRates[obj] * 0.5))
+                end)
+            elseif obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Sparkles") or obj:IsA("Fire") or obj:IsA("Smoke") then
+                if savedEffects[obj] == nil then
+                    savedEffects[obj] = obj.Enabled
+                end
+                pcall(function()
+                    if obj:IsA("Trail") or obj:IsA("Beam") then
+                        obj.Enabled = false
+                    else
+                        obj.Enabled = savedEffects[obj]
+                    end
+                end)
+            end
         end
 
         pcall(function()
             Lighting.GlobalShadows = false
-            Lighting.EnvironmentSpecularScale = 0.25
-            Lighting.EnvironmentDiffuseScale = 0.5
         end)
-
-        if not antiLagConn then
-            antiLagConn = Workspace.DescendantAdded:Connect(function(obj)
-                if not state.antiLagMedium then return end
-                if obj:IsA("ParticleEmitter") then
-                    table.insert(queuedEmitters, obj)
-                    flushEmitters()
-                elseif obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") then
-                    pcall(function() obj.Enabled = false end)
-                end
-            end)
-        end
     else
-        if antiLagConn then
-            antiLagConn:Disconnect()
-            antiLagConn = nil
+        for obj, rate in pairs(savedRates) do
+            if obj and obj.Parent then
+                pcall(function() obj.Rate = rate end)
+            end
         end
-        table.clear(queuedEmitters)
+        table.clear(savedRates)
+
+        for obj, enabled in pairs(savedEffects) do
+            if obj and obj.Parent then
+                pcall(function() obj.Enabled = enabled end)
+            end
+        end
+        table.clear(savedEffects)
 
         pcall(function()
-            if savedLighting.GlobalShadows ~= nil then Lighting.GlobalShadows = savedLighting.GlobalShadows end
-            if savedLighting.EnvironmentSpecularScale ~= nil then Lighting.EnvironmentSpecularScale = savedLighting.EnvironmentSpecularScale end
-            if savedLighting.EnvironmentDiffuseScale ~= nil then Lighting.EnvironmentDiffuseScale = savedLighting.EnvironmentDiffuseScale end
+            Lighting.GlobalShadows = true
         end)
-        table.clear(savedLighting)
     end
 end
 
 antiLagBtn.MouseButton1Click:Connect(function()
     state.antiLagMedium = not state.antiLagMedium
     styleToggle(antiLagBtn, state.antiLagMedium, "Anti-Lag (Medium): ON", "Anti-Lag (Medium): OFF")
-    pcall(applyMediumAntiLag, state.antiLagMedium)
+    applyMediumAntiLag(state.antiLagMedium)
 end)
 
 waterBtn.MouseButton1Click:Connect(function()
@@ -574,8 +505,8 @@ waterPlatform.Transparency = 1
 waterPlatform.Parent = Workspace
 
 local function updateWater(root)
-    if not state.walkOnWater then
-        if waterPlatform.CanCollide then waterPlatform.CanCollide = false end
+    if not state.walkOnWater or not root then
+        waterPlatform.CanCollide = false
         return
     end
     local waterY = 0
@@ -586,43 +517,36 @@ local function updateWater(root)
     if root.Position.Y <= waterY + 6 then
         waterPlatform.CanCollide = true
         waterPlatform.Position = Vector3.new(root.Position.X, waterY - 0.5, root.Position.Z)
-    elseif waterPlatform.CanCollide then
+    else
         waterPlatform.CanCollide = false
     end
 end
 
--- القارب والسرعة (مع كاش للمقعد)
-local function findBoat(character, now)
-    local hum = character:FindFirstChildOfClass("Humanoid")
+-- القارب والسرعة
+local function findBoat(character)
+    local hum = character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
     local seat = hum and hum.SeatPart
     if seat and (seat:IsA("VehicleSeat") or seat:IsA("Seat")) then
-        cachedBoatSeat = seat
-        return seat
+        return seat, seat:FindFirstAncestorOfClass("Model")
     end
-    if cachedBoatSeat and cachedBoatSeat.Parent and (now - lastBoatCheck < 0.6) then
-        return cachedBoatSeat
-    end
-    lastBoatCheck = now
-    cachedBoatSeat = nil
-
-    local root = character:FindFirstChild("HumanoidRootPart")
-    local boatsFolder = root and Workspace:FindFirstChild("Boats")
+    if not root then return nil, nil end
+    local boatsFolder = Workspace:FindFirstChild("Boats")
     if boatsFolder then
         for _, m in ipairs(boatsFolder:GetChildren()) do
             local s = m:FindFirstChildWhichIsA("VehicleSeat", true) or m:FindFirstChildWhichIsA("Seat", true)
             local p = m.PrimaryPart or s
             if s and p and (p.Position - root.Position).Magnitude <= 30 then
-                cachedBoatSeat = s
-                return s
+                return s, m
             end
         end
     end
-    return nil
+    return nil, nil
 end
 
-local function updateBoat(character, now)
+local function updateBoat(character)
     if not state.boatSpeedEnabled then return end
-    local seat = findBoat(character, now)
+    local seat, boat = findBoat(character)
     if not seat then return end
 
     local cap = math.clamp(state.boatSpeed, 0, MAX_BOAT_SPEED)
@@ -638,33 +562,37 @@ local function updateBoat(character, now)
             end
         end
     end
+    if boat then
+        for _, d in ipairs(boat:GetDescendants()) do
+            if d:IsA("BodyVelocity") then
+                d.MaxForce = Vector3.new(1e5, 0, 1e5)
+            end
+        end
+    end
 end
 
--- الهجوم (فحص دوري مخفف)
-local function scanTargets(origin)
-    table.clear(cachedTargets)
+-- الهجوم
+local function getTargets(origin)
+    local out = {}
     local enemies = Workspace:FindFirstChild("Enemies")
-    if not enemies then return end
-
-    local maxR2 = state.attackRange * state.attackRange
+    if not enemies then return out end
     for _, m in ipairs(enemies:GetChildren()) do
         local hum = m:FindFirstChildOfClass("Humanoid")
         local hrp = m:FindFirstChild("HumanoidRootPart")
         if hum and hrp and hum.Health > 0 then
-            local d = hrp.Position - origin
-            local d2 = d.X * d.X + d.Y * d.Y + d.Z * d.Z
-            if d2 <= maxR2 then
-                table.insert(cachedTargets, {model = m, part = hrp, dist2 = d2})
+            local d = (hrp.Position - origin).Magnitude
+            if d <= state.attackRange then
+                table.insert(out, {model = m, part = hrp, dist = d})
             end
         end
     end
-
-    table.sort(cachedTargets, function(a, b) return a.dist2 < b.dist2 end)
-    if #cachedTargets > state.maxTargets then
-        for i = #cachedTargets, state.maxTargets + 1, -1 do
-            cachedTargets[i] = nil
-        end
+    table.sort(out, function(a, b) return a.dist < b.dist end)
+    if #out > state.maxTargets then
+        local t = {}
+        for i = 1, state.maxTargets do t[i] = out[i] end
+        return t
     end
+    return out
 end
 
 local function clickTool(tool)
@@ -722,21 +650,18 @@ RunService.Heartbeat:Connect(function()
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     if not char or not root or not hum or hum.Health <= 0 then return end
 
-    local now = os.clock()
-    if state.walkOnWater then pcall(updateWater, root) elseif waterPlatform.CanCollide then waterPlatform.CanCollide = false end
-    if state.boatSpeedEnabled then pcall(updateBoat, char, now) end
+    pcall(updateWater, root)
+    pcall(updateBoat, char)
 
-    if not (state.fastAttack or state.autoProximity) then return end
     local tool = char:FindFirstChildOfClass("Tool")
     if not tool then return end
 
-    if now - lastScan >= 0.12 then
-        lastScan = now
-        pcall(scanTargets, root.Position)
-    end
+    local targets = getTargets(root.Position)
+    if not ((state.fastAttack or state.autoProximity) and #targets > 0) then return end
 
-    if #cachedTargets > 0 and (now - lastAttack >= state.attackDelay) then
+    local now = os.clock()
+    if now - lastAttack >= state.attackDelay then
         lastAttack = now
-        pcall(doAttack, cachedTargets, tool)
+        pcall(doAttack, targets, tool)
     end
 end)
