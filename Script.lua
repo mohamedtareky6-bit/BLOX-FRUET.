@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Ultra-Lite + PVP ESP Players + Tiny Icon + Walk on Water ON + YAS/NO Unload)
+-- ZEZ Blox Fruits Script (Instant Boot + Hamo PlayerESP + Ultra-Lite + Tiny Icon + Walk on Water ON + YAS/NO Unload)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -7,7 +7,6 @@ local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 
 local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
 local camera = Workspace.CurrentCamera
 
 local vim = nil
@@ -27,12 +26,28 @@ local state = {
 
 local lastAttack, lastPvpScan, lastBoatScan, lastEspScan = 0, 0, 0, 0
 local targetIndex, currentPvpTarget, cachedBoatSeat = 0, nil, nil
-local espTags = {}
+
+local function getGuiParent()
+	if type(gethui) == "function" then
+		local ok, h = pcall(gethui)
+		if ok and h then return h end
+	end
+	return player:FindFirstChildOfClass("PlayerGui") or player:WaitForChild("PlayerGui", 5)
+end
+
+local parentGui = getGuiParent()
 
 pcall(function()
 	for _, n in ipairs({ "ZezFastAttackGui", "KingFastAttackGui" }) do
-		local g = playerGui:FindFirstChild(n) or game:GetService("CoreGui"):FindFirstChild(n)
-		if g then g:Destroy() end
+		if parentGui then
+			local g = parentGui:FindFirstChild(n)
+			if g then g:Destroy() end
+		end
+		local pg = player:FindFirstChildOfClass("PlayerGui")
+		if pg then
+			local g = pg:FindFirstChild(n)
+			if g then g:Destroy() end
+		end
 	end
 	local plat = Workspace:FindFirstChild("KingWaterPlatform")
 	if plat then plat:Destroy() end
@@ -40,7 +55,7 @@ end)
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name, screenGui.ResetOnSpawn, screenGui.IgnoreGuiInset, screenGui.DisplayOrder = "ZezFastAttackGui", false, true, 999999
-screenGui.Parent = playerGui
+screenGui.Parent = parentGui
 
 local function round(i, r) local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, r); c.Parent = i end
 local function stroke(i, col, th, tr)
@@ -211,46 +226,55 @@ local rangeLbl = makeStepper(attackPage, "Range: 75", 218,
 	function() state.attackRange = math.min(300, state.attackRange + 10); rangeLbl.Text = "Range: " .. state.attackRange end
 )
 
--- ESP Players (مخفف جداً: BillboardGui فقط)
+-- ESP Players (HamoPlayerESP)
+local function getBodyAimPart(character)
+	if not character then return nil end
+	return character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("Head")
+end
+local function getTeamColor(plr)
+	local t = plr.Team and string.lower(plr.Team.Name) or ""
+	return string.find(t, "marine", 1, true) and Color3.fromRGB(56, 218, 255) or Color3.fromRGB(255, 42, 85)
+end
 local function clearEsp()
-	for plr, entry in pairs(espTags) do
-		pcall(function() entry.gui:Destroy() end)
-		espTags[plr] = nil
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local body = plr.Character and getBodyAimPart(plr.Character)
+		local ex = body and body:FindFirstChild("HamoPlayerESP")
+		if ex then pcall(function() ex:Destroy() end) end
 	end
 end
 local function updateEsp(myRoot)
-	if scriptUnloaded or not state.espPlayers or not myRoot then clearEsp(); return end
-	local seen = {}
+	if scriptUnloaded or not state.espPlayers then clearEsp(); return end
 	for _, plr in ipairs(Players:GetPlayers()) do
-		local char = plr ~= player and plr.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if hum and hrp and hum.Health > 0 and not (state.pvpTeamCheck and plr.Team == player.Team) then
-			local d = (myRoot.Position - hrp.Position).Magnitude
-			if d <= 350 then
-				seen[plr] = true
-				local entry = espTags[plr]
-				if not entry or entry.hrp ~= hrp then
-					if entry then pcall(function() entry.gui:Destroy() end) end
-					local bb = Instance.new("BillboardGui")
-					bb.Adornee, bb.Size, bb.StudsOffset, bb.AlwaysOnTop = hrp, UDim2.fromOffset(130, 28), Vector3.new(0, 3, 0), true
-					local lbl = Instance.new("TextLabel")
-					lbl.Size, lbl.BackgroundTransparency, lbl.Font, lbl.TextSize = UDim2.fromScale(1, 1), 1, Enum.Font.SourceSansBold, 13
-					lbl.TextColor3, lbl.TextStrokeTransparency = Color3.fromRGB(255, 95, 110), 0.25
-					lbl.Parent, bb.Parent = lbl, screenGui
-					entry = { hrp = hrp, gui = bb, lbl = lbl }
-					espTags[plr] = entry
+		if plr ~= player and plr.Character then
+			local body = getBodyAimPart(plr.Character)
+			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+			local sameTeam = state.pvpTeamCheck and plr.Team == player.Team
+			if body and hum and hum.Health > 0 and not sameTeam then
+				local dist = myRoot and (myRoot.Position - body.Position).Magnitude or 0
+				if dist <= 350 then
+					local bill = body:FindFirstChild("HamoPlayerESP")
+					if not bill then
+						bill = Instance.new("BillboardGui")
+						bill.Name, bill.Adornee, bill.Size, bill.StudsOffset, bill.AlwaysOnTop = "HamoPlayerESP", body, UDim2.new(0, 220, 0, 40), Vector3.new(0, 2.7, 0), true
+						bill.Parent = body
+						local lbl = Instance.new("TextLabel")
+						lbl.Name, lbl.Size, lbl.BackgroundTransparency, lbl.TextStrokeTransparency, lbl.Font, lbl.TextSize = "Label", UDim2.new(1, 0, 1, 0), 1, 0.2, Enum.Font.Code, 13
+						lbl.Parent = bill
+					end
+					local lbl = bill:FindFirstChild("Label")
+					if lbl then lbl.TextColor3, lbl.Text = getTeamColor(plr), string.format(">[ %s | %dm ]", plr.Name, math.floor(dist)) end
+				elseif body:FindFirstChild("HamoPlayerESP") then
+					pcall(function() body.HamoPlayerESP:Destroy() end)
 				end
-				entry.lbl.Text = string.format("%s [%dm]", plr.DisplayName or plr.Name, math.floor(d))
+			elseif body and body:FindFirstChild("HamoPlayerESP") then
+				pcall(function() body.HamoPlayerESP:Destroy() end)
 			end
 		end
 	end
-	for plr, entry in pairs(espTags) do
-		if not seen[plr] then pcall(function() entry.gui:Destroy() end); espTags[plr] = nil end
-	end
 end
 trackConn(Players.PlayerRemoving:Connect(function(plr)
-	if espTags[plr] then pcall(function() espTags[plr].gui:Destroy() end); espTags[plr] = nil end
+	local body = plr.Character and getBodyAimPart(plr.Character)
+	if body and body:FindFirstChild("HamoPlayerESP") then pcall(function() body.HamoPlayerESP:Destroy() end) end
 end))
 
 -- PVP
@@ -259,7 +283,7 @@ makeToggle(pvpPage, "Silent (360)", 0, 36, 15, state.silentAim, function(b) stat
 makeToggle(pvpPage, "Cam Lock", 42, 32, 14, state.camAimbot, function(b) state.camAimbot = not state.camAimbot; styleToggle(b, state.camAimbot, "Cam Lock") end)
 makeToggle(pvpPage, "ESP Players", 80, 32, 14, state.espPlayers, function(b)
 	state.espPlayers = not state.espPlayers; styleToggle(b, state.espPlayers, "ESP Players")
-	if not state.espPlayers then clearEsp() end
+	if not state.espPlayers then clearEsp() else pcall(updateEsp, player.Character and player.Character:FindFirstChild("HumanoidRootPart")) end
 end)
 makeToggle(pvpPage, "Team Check", 118, 32, 14, state.pvpTeamCheck, function(b) state.pvpTeamCheck = not state.pvpTeamCheck; styleToggle(b, state.pvpTeamCheck, "Team Check") end)
 
@@ -298,7 +322,7 @@ end)
 
 local qInfo = Instance.new("TextLabel")
 qInfo.Size, qInfo.Position, qInfo.BackgroundColor3, qInfo.BorderSizePixel = UDim2.new(1, 0, 0, 66), UDim2.fromOffset(0, 62), Color3.fromRGB(20, 20, 20), 0
-qInfo.Text, qInfo.TextWrapped, qInfo.TextColor3, qInfo.Font, qInfo.TextSize = "Ultra-Lite Anti-Lag: disables shadows/fog & simplifies parts.", true, Color3.fromRGB(185, 185, 185), Enum.Font.SourceSans, 14
+qInfo.Text, qInfo.TextWrapped, qInfo.TextColor3, qInfo.Font, qInfo.TextSize = "Instant-Boot Ultra-Lite Anti-Lag.", true, Color3.fromRGB(185, 185, 185), Enum.Font.SourceSans, 14
 qInfo.Parent = qualityPage; round(qInfo, 8)
 
 -- سحب الأيقونة وتبديل القائمة
@@ -349,140 +373,144 @@ local function getClosestPvpTarget(myRoot)
 	return best
 end
 
-trackConn(RunService.RenderStepped:Connect(function(dt)
+task.defer(function()
 	if scriptUnloaded then return end
-	camera = Workspace.CurrentCamera
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local now = os.clock()
-	if root and now - lastPvpScan >= 0.25 then lastPvpScan = now; currentPvpTarget = getClosestPvpTarget(root) end
-	if state.espPlayers and now - lastEspScan >= 0.45 then lastEspScan = now; pcall(updateEsp, root) end
-	if state.camAimbot and camera and currentPvpTarget and currentPvpTarget.Parent then
-		camera.CFrame = camera.CFrame:Lerp(CFrame.new(camera.CFrame.Position, currentPvpTarget.Position), math.clamp(state.pvpSmoothness * dt * 60, 0, 1))
-	end
-end))
 
-if hookmetamethod and getnamecallmethod then
-	local oldNamecall
-	oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
-		local method = getnamecallmethod()
-		if not scriptUnloaded and state.silentAim and currentPvpTarget and currentPvpTarget.Parent and (method == "FireServer" or method == "InvokeServer") then
-			local n = self.Name
-			if not (string.find(n, "Analytics", 1, true) or string.find(n, "Ping", 1, true) or string.find(n, "Telemetry", 1, true) or n == "Location") then
-				local args, cam, mod, tPos = { ... }, Workspace.CurrentCamera, false, currentPvpTarget.Position
-				for i = 1, #args do
-					local v, t = args[i], typeof(args[i])
-					if t == "CFrame" then args[i], mod = CFrame.new(v.Position, tPos), true
-					elseif t == "Vector3" then
-						if cam and v.Magnitude > 0.5 and v.Magnitude < 1.5 then args[i], mod = (tPos - cam.CFrame.Position).Unit, true
-						elseif v.Magnitude > 5 then args[i], mod = tPos, true end
+	trackConn(RunService.RenderStepped:Connect(function(dt)
+		if scriptUnloaded then return end
+		camera = Workspace.CurrentCamera
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local now = os.clock()
+		if root and now - lastPvpScan >= 0.25 then lastPvpScan = now; currentPvpTarget = getClosestPvpTarget(root) end
+		if state.espPlayers and now - lastEspScan >= 0.45 then lastEspScan = now; pcall(updateEsp, root) end
+		if state.camAimbot and camera and currentPvpTarget and currentPvpTarget.Parent then
+			camera.CFrame = camera.CFrame:Lerp(CFrame.new(camera.CFrame.Position, currentPvpTarget.Position), math.clamp(state.pvpSmoothness * dt * 60, 0, 1))
+		end
+	end))
+
+	if hookmetamethod and getnamecallmethod then
+		local oldNamecall
+		oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+			local method = getnamecallmethod()
+			if not scriptUnloaded and state.silentAim and currentPvpTarget and currentPvpTarget.Parent and (method == "FireServer" or method == "InvokeServer") then
+				local n = self.Name
+				if not (string.find(n, "Analytics", 1, true) or string.find(n, "Ping", 1, true) or string.find(n, "Telemetry", 1, true) or n == "Location") then
+					local args, cam, mod, tPos = { ... }, Workspace.CurrentCamera, false, currentPvpTarget.Position
+					for i = 1, #args do
+						local v, t = args[i], typeof(args[i])
+						if t == "CFrame" then args[i], mod = CFrame.new(v.Position, tPos), true
+						elseif t == "Vector3" then
+							if cam and v.Magnitude > 0.5 and v.Magnitude < 1.5 then args[i], mod = (tPos - cam.CFrame.Position).Unit, true
+							elseif v.Magnitude > 5 then args[i], mod = tPos, true end
+						end
+					end
+					if mod then return oldNamecall(self, table.unpack(args)) end
+				end
+			end
+			return oldNamecall(self, ...)
+		end)
+	end
+
+	local attackPartsCache = {}
+	trackConn(RunService.Heartbeat:Connect(function()
+		if scriptUnloaded then return end
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not root or not hum or hum.Health <= 0 then return end
+
+		if state.walkOnWater then
+			local waterPart = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Water")
+			local waterY = (waterPart and waterPart:IsA("BasePart")) and (waterPart.Position.Y + waterPart.Size.Y * 0.5) or 0
+			waterPlatform.CanCollide = root.Position.Y <= waterY + 6
+			if waterPlatform.CanCollide then waterPlatform.Position = Vector3.new(root.Position.X, waterY - 0.5, root.Position.Z) end
+		else
+			waterPlatform.CanCollide = false
+		end
+
+		if state.boatSpeedEnabled then
+			local seat = hum.SeatPart
+			if not seat or not seat.Parent then
+				local now = os.clock()
+				if now - lastBoatScan >= 1.0 then
+					lastBoatScan, cachedBoatSeat = now, nil
+					local boats = Workspace:FindFirstChild("Boats")
+					if boats then
+						for _, m in ipairs(boats:GetChildren()) do
+							local s = m:FindFirstChildWhichIsA("VehicleSeat", true) or m:FindFirstChildWhichIsA("Seat", true)
+							local p = m.PrimaryPart or s
+							if s and p and (p.Position - root.Position).Magnitude <= 30 then cachedBoatSeat = s; break end
+						end
 					end
 				end
-				if mod then return oldNamecall(self, table.unpack(args)) end
+				seat = cachedBoatSeat
 			end
-		end
-		return oldNamecall(self, ...)
-	end)
-end
-
-local attackPartsCache = {}
-trackConn(RunService.Heartbeat:Connect(function()
-	if scriptUnloaded then return end
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not char or not root or not hum or hum.Health <= 0 then return end
-
-	if state.walkOnWater then
-		local waterPart = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Water")
-		local waterY = (waterPart and waterPart:IsA("BasePart")) and (waterPart.Position.Y + waterPart.Size.Y * 0.5) or 0
-		waterPlatform.CanCollide = root.Position.Y <= waterY + 6
-		if waterPlatform.CanCollide then waterPlatform.Position = Vector3.new(root.Position.X, waterY - 0.5, root.Position.Z) end
-	else
-		waterPlatform.CanCollide = false
-	end
-
-	if state.boatSpeedEnabled then
-		local seat = hum.SeatPart
-		if not seat or not seat.Parent then
-			local now = os.clock()
-			if now - lastBoatScan >= 1.0 then
-				lastBoatScan, cachedBoatSeat = now, nil
-				local boats = Workspace:FindFirstChild("Boats")
-				if boats then
-					for _, m in ipairs(boats:GetChildren()) do
-						local s = m:FindFirstChildWhichIsA("VehicleSeat", true) or m:FindFirstChildWhichIsA("Seat", true)
-						local p = m.PrimaryPart or s
-						if s and p and (p.Position - root.Position).Magnitude <= 30 then cachedBoatSeat = s; break end
+			if seat and seat:IsA("VehicleSeat") then
+				local cap = math.clamp(state.boatSpeed, 0, MAX_BOAT_SPEED)
+				seat.MaxSpeed = cap
+				local thr = (seat.ThrottleFloat ~= 0 and seat.ThrottleFloat) or seat.Throttle
+				if math.abs(thr) > 0.05 then
+					local look = seat.CFrame.LookVector
+					local dir = Vector3.new(look.X, 0, look.Z)
+					if dir.Magnitude > 0.001 then
+						dir = dir.Unit * thr
+						seat.AssemblyLinearVelocity = Vector3.new(dir.X * cap, seat.AssemblyLinearVelocity.Y, dir.Z * cap)
 					end
 				end
 			end
-			seat = cachedBoatSeat
 		end
-		if seat and seat:IsA("VehicleSeat") then
-			local cap = math.clamp(state.boatSpeed, 0, MAX_BOAT_SPEED)
-			seat.MaxSpeed = cap
-			local thr = (seat.ThrottleFloat ~= 0 and seat.ThrottleFloat) or seat.Throttle
-			if math.abs(thr) > 0.05 then
-				local look = seat.CFrame.LookVector
-				local dir = Vector3.new(look.X, 0, look.Z)
-				if dir.Magnitude > 0.001 then
-					dir = dir.Unit * thr
-					seat.AssemblyLinearVelocity = Vector3.new(dir.X * cap, seat.AssemblyLinearVelocity.Y, dir.Z * cap)
+
+		local tool = char:FindFirstChildOfClass("Tool")
+		if not tool or not (state.fastAttack or state.autoProximity) then return end
+		local now = os.clock()
+		if now - lastAttack < state.attackDelay then return end
+
+		local enemies = Workspace:FindFirstChild("Enemies")
+		if not enemies then return end
+		local targets = {}
+		for _, m in ipairs(enemies:GetChildren()) do
+			local eHum, hrp = m:FindFirstChildOfClass("Humanoid"), m:FindFirstChild("HumanoidRootPart")
+			if eHum and hrp and eHum.Health > 0 then
+				local d = (hrp.Position - root.Position).Magnitude
+				if d <= state.attackRange then targets[#targets + 1] = { m, hrp, d } end
+			end
+		end
+		if #targets == 0 then return end
+		lastAttack = now
+		table.sort(targets, function(a, b) return a[3] < b[3] end)
+		targetIndex = (targetIndex % math.min(#targets, state.maxTargets)) + 1
+		local focus = state.multiTarget and targets[targetIndex] or targets[1]
+		if state.autoFace and focus then root.CFrame = CFrame.lookAt(root.Position, Vector3.new(focus[2].Position.X, root.Position.Y, focus[2].Position.Z)) end
+
+		local net = ReplicatedStorage:FindFirstChild("Modules"); net = net and net:FindFirstChild("Net")
+		if net then
+			local regAtk, regHit = net:FindFirstChild("RE/RegisterAttack"), net:FindFirstChild("RE/RegisterHit")
+			if regAtk then pcall(function() regAtk:FireServer(0) end) end
+			if regHit then
+				table.clear(attackPartsCache)
+				local limit = math.min(#targets, state.maxTargets)
+				for i = 1, limit do attackPartsCache[i] = { targets[i][1], targets[i][2] } end
+				if state.multiTarget then
+					for i = 1, limit do pcall(function() regHit:FireServer(targets[i][2], attackPartsCache) end) end
+				else
+					pcall(function() regHit:FireServer(focus[2], { { focus[1], focus[2] } }) end)
 				end
 			end
 		end
-	end
 
-	local tool = char:FindFirstChildOfClass("Tool")
-	if not tool or not (state.fastAttack or state.autoProximity) then return end
-	local now = os.clock()
-	if now - lastAttack < state.attackDelay then return end
-
-	local enemies = Workspace:FindFirstChild("Enemies")
-	if not enemies then return end
-	local targets = {}
-	for _, m in ipairs(enemies:GetChildren()) do
-		local eHum, hrp = m:FindFirstChildOfClass("Humanoid"), m:FindFirstChild("HumanoidRootPart")
-		if eHum and hrp and eHum.Health > 0 then
-			local d = (hrp.Position - root.Position).Magnitude
-			if d <= state.attackRange then targets[#targets + 1] = { m, hrp, d } end
-		end
-	end
-	if #targets == 0 then return end
-	lastAttack = now
-	table.sort(targets, function(a, b) return a[3] < b[3] end)
-	targetIndex = (targetIndex % math.min(#targets, state.maxTargets)) + 1
-	local focus = state.multiTarget and targets[targetIndex] or targets[1]
-	if state.autoFace and focus then root.CFrame = CFrame.lookAt(root.Position, Vector3.new(focus[2].Position.X, root.Position.Y, focus[2].Position.Z)) end
-
-	local net = ReplicatedStorage:FindFirstChild("Modules"); net = net and net:FindFirstChild("Net")
-	if net then
-		local regAtk, regHit = net:FindFirstChild("RE/RegisterAttack"), net:FindFirstChild("RE/RegisterHit")
-		if regAtk then pcall(function() regAtk:FireServer(0) end) end
-		if regHit then
-			table.clear(attackPartsCache)
-			local limit = math.min(#targets, state.maxTargets)
-			for i = 1, limit do attackPartsCache[i] = { targets[i][1], targets[i][2] } end
-			if state.multiTarget then
-				for i = 1, limit do pcall(function() regHit:FireServer(targets[i][2], attackPartsCache) end) end
-			else
-				pcall(function() regHit:FireServer(focus[2], { { focus[1], focus[2] } }) end)
+		if not UserInputService.TouchEnabled then
+			if type(mouse1click) == "function" then pcall(mouse1click) end
+			if vim then
+				pcall(function()
+					local vp = (camera and camera.ViewportSize) or Vector2.new(800, 600)
+					vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, true, game, 1)
+					vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, false, game, 1)
+				end)
 			end
 		end
-	end
-
-	if not UserInputService.TouchEnabled then
-		if type(mouse1click) == "function" then pcall(mouse1click) end
-		if vim then
-			pcall(function()
-				local vp = (camera and camera.ViewportSize) or Vector2.new(800, 600)
-				vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, true, game, 1)
-				vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, false, game, 1)
-			end)
-		end
-	end
-	pcall(function() tool:Activate() end)
-end))
+		pcall(function() tool:Activate() end)
+	end))
+end)
 
 local function unloadScript()
 	if scriptUnloaded then return end
