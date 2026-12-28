@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Lite + 5th Tab: Shop Buy/Equip Fighting Styles + Tiny Icon + Walk on Water ON + YAS/NO Unload)
+-- ZEZ Blox Fruits Script (Fixed Equip Fighting Style + Shop + Lite + Tiny Icon + Walk on Water ON + YAS/NO Unload)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -35,7 +35,7 @@ local state = {
 	attackDelay = 0.06,
 	attackRange = 75,
 	maxTargets = 12,
-	activeTab = "THE SEA",
+	activeTab = "Shop",
 	silentAim = true,
 	camAimbot = false,
 	pvpTeamCheck = false,
@@ -45,18 +45,18 @@ local state = {
 }
 
 local FIGHTING_STYLES = {
-	{ name = "Combat",          buyArgs = { "BuyCombat" },          aliases = { "Combat" } },
-	{ name = "Dark Step",       buyArgs = { "BuyDarkStep" },        aliases = { "Dark Step", "DarkStep" } },
-	{ name = "Electric",        buyArgs = { "BuyElectric" },        aliases = { "Electric" } },
-	{ name = "Water Kung Fu",   buyArgs = { "BuyWaterKungFu" },     aliases = { "Water Kung Fu", "WaterKungFu" } },
-	{ name = "Dragon Breath",   buyArgs = { "BuyDragonBreath" },    aliases = { "Dragon Breath", "DragonBreath" } },
-	{ name = "Superhuman",      buyArgs = { "BuySuperhuman" },      aliases = { "Superhuman" } },
-	{ name = "Death Step",      buyArgs = { "BuyDeathStep" },       aliases = { "Death Step", "DeathStep" } },
-	{ name = "Sharkman Karate", buyArgs = { "BuySharkmanKarate" },  aliases = { "Sharkman Karate", "SharkmanKarate" } },
-	{ name = "Electric Claw",   buyArgs = { "BuyElectricClaw" },    aliases = { "Electric Claw", "ElectricClaw" } },
-	{ name = "Dragon Talon",    buyArgs = { "BuyDragonTalon" },     aliases = { "Dragon Talon", "DragonTalon" } },
-	{ name = "Godhuman",        buyArgs = { "BuyGodhuman" },        aliases = { "Godhuman" } },
-	{ name = "Sanguine Art",    buyArgs = { "BuySanguineArt" },     aliases = { "Sanguine Art", "SanguineArt" } },
+	{ name = "Combat",          buyArgs = { "BuyCombat" },          aliases = { "combat" } },
+	{ name = "Dark Step",       buyArgs = { "BuyDarkStep" },        aliases = { "darkstep", "blackleg" } },
+	{ name = "Electric",        buyArgs = { "BuyElectric" },        aliases = { "electric", "electro" } },
+	{ name = "Water Kung Fu",   buyArgs = { "BuyWaterKungFu" },     aliases = { "waterkungfu", "fishmankarate" } },
+	{ name = "Dragon Breath",   buyArgs = { "BuyDragonBreath" },    aliases = { "dragonbreath", "dragonclaw" } },
+	{ name = "Superhuman",      buyArgs = { "BuySuperhuman" },      aliases = { "superhuman" } },
+	{ name = "Death Step",      buyArgs = { "BuyDeathStep" },       aliases = { "deathstep" } },
+	{ name = "Sharkman Karate", buyArgs = { "BuySharkmanKarate" },  aliases = { "sharkmankarate" } },
+	{ name = "Electric Claw",   buyArgs = { "BuyElectricClaw" },    aliases = { "electricclaw" } },
+	{ name = "Dragon Talon",    buyArgs = { "BuyDragonTalon" },     aliases = { "dragontalon" } },
+	{ name = "Godhuman",        buyArgs = { "BuyGodhuman" },        aliases = { "godhuman" } },
+	{ name = "Sanguine Art",    buyArgs = { "BuySanguineArt" },     aliases = { "sanguineart" } },
 }
 
 local lastAttack, lastPvpScan, lastBoatScan = 0, 0, 0
@@ -116,7 +116,7 @@ zezButton.Parent = screenGui
 round(zezButton, 7)
 stroke(zezButton, Color3.fromRGB(255, 32, 48), 1.6, 0.05)
 
--- القائمة الرئيسية (أوسع قليلًا لاستيعاب 5 تبويبات بسلاسة)
+-- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Size = UDim2.fromOffset(368, 344)
 mainFrame.Position = UDim2.fromOffset(72, 140)
@@ -196,7 +196,7 @@ noBtn.BorderSizePixel = 0
 noBtn.Parent = confirmFrame
 round(noBtn, 8)
 
--- التبويبات والصفحات (5 تبويبات)
+-- التبويبات والصفحات
 local tabs, pages = {}, {}
 local tabNames = { "THE SEA", "FAST ATTACK", "PVP", "Quality", "Shop" }
 local tabCount = #tabNames
@@ -491,18 +491,63 @@ shopPad.PaddingLeft = UDim.new(0, 6)
 shopPad.PaddingRight = UDim.new(0, 6)
 shopPad.Parent = shopList
 
+local function normalizeKey(s)
+	return string.lower(string.gsub(s or "", "[^%w]", ""))
+end
+
 local function getCommRemote()
-	local ok, remote = pcall(function()
-		return ReplicatedStorage:WaitForChild("Remotes", 1):WaitForChild("CommF_", 1)
-	end)
-	return ok and remote or nil
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local comm = remotes and remotes:FindFirstChild("CommF_")
+	if comm then return comm end
+	for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
+		if d:IsA("RemoteFunction") and d.Name == "CommF_" then
+			return d
+		end
+	end
+	return nil
+end
+
+local function findStyleTool(style)
+	local keys = { normalizeKey(style.name) }
+	for _, a in ipairs(style.aliases) do
+		keys[#keys + 1] = normalizeKey(a)
+	end
+
+	local function matchesTool(tool)
+		local tk = normalizeKey(tool.Name)
+		for _, k in ipairs(keys) do
+			if tk == k or string.find(tk, k, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	local char = player.Character
+	if char then
+		for _, item in ipairs(char:GetChildren()) do
+			if item:IsA("Tool") and matchesTool(item) then
+				return item, true
+			end
+		end
+	end
+
+	local backpack = player:FindFirstChildOfClass("Backpack") or player:FindFirstChild("Backpack")
+	if backpack then
+		for _, item in ipairs(backpack:GetChildren()) do
+			if item:IsA("Tool") and matchesTool(item) then
+				return item, false
+			end
+		end
+	end
+	return nil, false
 end
 
 local function buyStyle(style)
 	local comm = getCommRemote()
 	if comm then
 		pcall(function() comm:InvokeServer(table.unpack(style.buyArgs)) end)
-		pcall(function() comm:InvokeServer(style.buyArgs[1]) end)
+		pcall(function() comm:InvokeServer("Buy", style.name) end)
 	end
 	shopStatus.Text = "Buy sent: " .. style.name
 end
@@ -510,42 +555,42 @@ end
 local function equipStyle(style)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local backpack = player:FindFirstChildOfClass("Backpack")
+	local tool, alreadyEquipped = findStyleTool(style)
 
-	local function matches(name)
-		local lower = string.lower(name)
-		for _, alias in ipairs(style.aliases) do
-			if lower == string.lower(alias) or string.find(lower, string.lower(alias), 1, true) then
-				return true
-			end
-		end
-		return false
+	if alreadyEquipped and tool then
+		shopStatus.Text = "Already equipped: " .. style.name
+		return
 	end
 
-	if char then
-		for _, item in ipairs(char:GetChildren()) do
-			if item:IsA("Tool") and matches(item.Name) then
-				shopStatus.Text = "Equipped: " .. style.name
-				return
-			end
+	if tool and hum then
+		pcall(function() hum:UnequipTools() end)
+		task.wait(0.05)
+		local ok = pcall(function() hum:EquipTool(tool) end)
+		if not ok and tool.Parent then
+			pcall(function() tool.Parent = char end)
 		end
-	end
-
-	if backpack and hum then
-		for _, item in ipairs(backpack:GetChildren()) do
-			if item:IsA("Tool") and matches(item.Name) then
-				pcall(function() hum:EquipTool(item) end)
-				shopStatus.Text = "Equipped: " .. style.name
-				return
-			end
-		end
+		shopStatus.Text = "Equipped: " .. style.name
+		return
 	end
 
 	local comm = getCommRemote()
 	if comm then
+		pcall(function() comm:InvokeServer("Equip", style.name) end)
+		pcall(function() comm:InvokeServer("FightingStyle", style.name) end)
 		pcall(function() comm:InvokeServer(style.buyArgs[1]) end)
 	end
-	shopStatus.Text = "Equip tried: " .. style.name
+	task.delay(0.25, function()
+		if scriptUnloaded then return end
+		local t, eq = findStyleTool(style)
+		if eq or t then
+			local c = player.Character
+			local h = c and c:FindFirstChildOfClass("Humanoid")
+			if t and h and not eq then pcall(function() h:EquipTool(t) end) end
+			shopStatus.Text = "Equipped: " .. style.name
+		else
+			shopStatus.Text = "Not owned/in bag: " .. style.name
+		end
+	end)
 end
 
 for _, style in ipairs(FIGHTING_STYLES) do
