@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Clean Fixed Menu + Tiny ZEZ Icon + YAS/NO Unload)
+-- ZEZ Blox Fruits Script (Fixed Icon Toggle + Walk on Water ON by Default + Tiny ZEZ Icon + YAS/NO Unload)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -30,7 +30,7 @@ local state = {
 	autoProximity = true,
 	multiTarget = true,
 	autoFace = false,
-	walkOnWater = false,
+	walkOnWater = true, -- متفعل افتراضيا عند تشغيل السكربت
 	boatSpeedEnabled = false,
 	boatSpeed = 120,
 	AntiLagUsed = false,
@@ -92,12 +92,17 @@ local function stroke(inst, col, th, tr)
 end
 
 local function bindClick(btn, fn)
-	btn.MouseButton1Click:Connect(function()
-		if not scriptUnloaded then fn() end
-	end)
-	btn.Activated:Connect(function()
-		if not scriptUnloaded then fn() end
-	end)
+	local firing = false
+	local function run()
+		if scriptUnloaded or firing then return end
+		firing = true
+		pcall(fn)
+		task.defer(function()
+			firing = false
+		end)
+	end
+	btn.MouseButton1Click:Connect(run)
+	btn.Activated:Connect(run)
 end
 
 -- أيقونة مربعة ZEZ حمراء صغيرة
@@ -158,7 +163,7 @@ unloadBtn.BorderSizePixel = 0
 unloadBtn.Parent = mainFrame
 round(unloadBtn, 7)
 
--- نافذة تأكيد YAS / NO (مفصولة في MainFrame وتظهر فوق الصفحات)
+-- نافذة تأكيد YAS / NO
 local confirmFrame = Instance.new("Frame")
 confirmFrame.Name = "ConfirmUnloadFrame"
 confirmFrame.Size = UDim2.fromOffset(236, 132)
@@ -391,7 +396,8 @@ trackConn(UserInputService.InputEnded:Connect(function(input)
 	end
 end))
 
-local waterBtn = makeToggle(seaPage, "Walk on Water: OFF", 98, 44, 15, false)
+local waterBtn = makeToggle(seaPage, "Walk on Water: OFF", 98, 44, 15, state.walkOnWater)
+styleToggle(waterBtn, state.walkOnWater, "Walk on Water: ON", "Walk on Water: OFF")
 local boatBtn  = makeToggle(seaPage, "Boat Speed: OFF", 154, 44, 15, false)
 
 -- FAST ATTACK
@@ -517,29 +523,45 @@ bindClick(attackTabBtn,  function() state.activeTab = "FAST ATTACK"; refreshTabs
 bindClick(pvpTabBtn,     function() state.activeTab = "PVP";         refreshTabs() end)
 bindClick(qualityTabBtn, function() state.activeTab = "Quality";     refreshTabs() end)
 
--- سحب الأيقونة وتبديل القائمة
-local dragging, dragInput, dragStart, startPos, moved
+-- سحب الأيقونة وتبديل القائمة بشكل موثوق (موبايل + كمبيوتر)
+local dragging = false
+local dragStart = Vector2.zero
+local startPos = UDim2.fromOffset(16, 140)
+local moved = false
+local lastToggleClock = 0
+
+local function toggleMenu()
+	if scriptUnloaded then return end
+	local now = os.clock()
+	if now - lastToggleClock < 0.18 then return end
+	lastToggleClock = now
+
+	mainFrame.Visible = not mainFrame.Visible
+	if mainFrame.Visible then
+		confirmFrame.Visible = false
+		refreshTabs()
+		positionMainNearIcon()
+	end
+end
+
 zezButton.InputBegan:Connect(function(input)
+	if scriptUnloaded then return end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		dragging = true
 		moved = false
-		dragStart = input.Position
+		dragStart = Vector2.new(input.Position.X, input.Position.Y)
 		startPos = zezButton.Position
-		input.Changed:Connect(function()
-			if input.UserInputState == Enum.UserInputState.End then dragging = false end
-		end)
 	end
 end)
-zezButton.InputChanged:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragInput = input
-	end
-end)
+
 trackConn(UserInputService.InputChanged:Connect(function(input)
-	if scriptUnloaded then return end
-	if input == dragInput and dragging then
-		local d = input.Position - dragStart
-		if d.Magnitude > 10 then moved = true end
+	if scriptUnloaded or not dragging then return end
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		local cur = Vector2.new(input.Position.X, input.Position.Y)
+		local d = cur - dragStart
+		if d.Magnitude > 10 then
+			moved = true
+		end
 		local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
 		local nx = math.clamp(startPos.X.Offset + d.X, 8, math.max(8, vp.X - ICON_SIZE - 8))
 		local ny = math.clamp(startPos.Y.Offset + d.Y, 8, math.max(8, vp.Y - ICON_SIZE - 8))
@@ -547,16 +569,17 @@ trackConn(UserInputService.InputChanged:Connect(function(input)
 		positionMainNearIcon()
 	end
 end))
-bindClick(zezButton, function()
-	if not moved then
-		mainFrame.Visible = not mainFrame.Visible
-		if mainFrame.Visible then
-			confirmFrame.Visible = false
-			refreshTabs()
-			positionMainNearIcon()
+
+trackConn(UserInputService.InputEnded:Connect(function(input)
+	if not dragging then return end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		local wasTap = not moved
+		dragging = false
+		if wasTap then
+			toggleMenu()
 		end
 	end
-end)
+end))
 
 bindClick(waterBtn, function()
 	state.walkOnWater = not state.walkOnWater
