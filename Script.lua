@@ -1,4 +1,4 @@
--- Blox Fruits KING UI (Clean Stable Build: THE SEA + FAST ATTACK)
+-- Blox Fruits KING UI (Interactive Boat Speed Slider + FAST ATTACK)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -63,7 +63,7 @@ end
 local kingButton = Instance.new("TextButton")
 kingButton.Name = "KingToggle"
 kingButton.Size = UDim2.new(0, 95, 0, 38)
-kingButton.Position = UDim2.new(0, 20, 0.5, -180)
+kingButton.Position = UDim2.new(0, 20, 0.5, -165)
 kingButton.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 kingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 kingButton.Font = Enum.Font.GothamBold
@@ -76,8 +76,8 @@ stroke(kingButton, Color3.fromRGB(70, 70, 70), 1.2)
 
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 265, 0, 360)
-mainFrame.Position = UDim2.new(0, 125, 0.5, -180)
+mainFrame.Size = UDim2.new(0, 265, 0, 330)
+mainFrame.Position = UDim2.new(0, 125, 0.5, -165)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
@@ -171,9 +171,9 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
     return lbl
 end
 
--- تبويب THE SEA
+-- تبويب THE SEA (شريط تحكم مباشر بالسرعة 0 - 200)
 local meterCard = Instance.new("Frame")
-meterCard.Size = UDim2.new(1, 0, 0, 62)
+meterCard.Size = UDim2.new(1, 0, 0, 74)
 meterCard.Position = UDim2.new(0, 0, 0, 4)
 meterCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 meterCard.BorderSizePixel = 0
@@ -183,44 +183,85 @@ stroke(meterCard, Color3.fromRGB(48, 48, 48), 1)
 
 local speedMeterLabel = Instance.new("TextLabel")
 speedMeterLabel.Size = UDim2.new(1, -16, 0, 24)
-speedMeterLabel.Position = UDim2.new(0, 8, 0, 4)
+speedMeterLabel.Position = UDim2.new(0, 8, 0, 6)
 speedMeterLabel.BackgroundTransparency = 1
-speedMeterLabel.Text = "Boat Speed Meter: 0 / 200"
+speedMeterLabel.Text = string.format("Boat Speed: %d / 200", state.boatSpeed)
 speedMeterLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
 speedMeterLabel.Font = Enum.Font.GothamBold
 speedMeterLabel.TextSize = 12
 speedMeterLabel.TextXAlignment = Enum.TextXAlignment.Left
 speedMeterLabel.Parent = meterCard
 
+local sliderHitbox = Instance.new("TextButton")
+sliderHitbox.Size = UDim2.new(1, -16, 0, 28)
+sliderHitbox.Position = UDim2.new(0, 8, 0, 36)
+sliderHitbox.BackgroundTransparency = 1
+sliderHitbox.Text = ""
+sliderHitbox.AutoButtonColor = false
+sliderHitbox.Parent = meterCard
+
 local meterBg = Instance.new("Frame")
-meterBg.Size = UDim2.new(1, -16, 0, 12)
-meterBg.Position = UDim2.new(0, 8, 0, 38)
+meterBg.Size = UDim2.new(1, 0, 0, 14)
+meterBg.Position = UDim2.new(0, 0, 0.5, -7)
 meterBg.BackgroundColor3 = Color3.fromRGB(36, 36, 36)
 meterBg.BorderSizePixel = 0
-meterBg.Parent = meterCard
-round(meterBg, 6)
+meterBg.Parent = sliderHitbox
+round(meterBg, 7)
 
 local meterFill = Instance.new("Frame")
-meterFill.Size = UDim2.new(0, 0, 1, 0)
+meterFill.Size = UDim2.new(state.boatSpeed / 200, 0, 1, 0)
 meterFill.BackgroundColor3 = Color3.fromRGB(90, 255, 140)
 meterFill.BorderSizePixel = 0
 meterFill.Parent = meterBg
-round(meterFill, 6)
+round(meterFill, 7)
 
-local waterBtn = makeToggle(seaPage, "Walk on Water: OFF", 78, 42, 13, false)
-local boatBtn  = makeToggle(seaPage, "Boat Speed: OFF", 128, 42, 13, false)
+local sliderKnob = Instance.new("Frame")
+sliderKnob.Size = UDim2.new(0, 18, 0, 22)
+sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
+sliderKnob.Position = UDim2.new(state.boatSpeed / 200, 0, 0.5, 0)
+sliderKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+sliderKnob.BorderSizePixel = 0
+sliderKnob.Parent = meterBg
+round(sliderKnob, 6)
 
-local boatSpeedLabel
-boatSpeedLabel = makeStepper(seaPage, "Target Speed: 120 / 200", 180,
-    function()
-        state.boatSpeed = math.max(20, state.boatSpeed - 20)
-        boatSpeedLabel.Text = string.format("Target Speed: %d / 200", state.boatSpeed)
-    end,
-    function()
-        state.boatSpeed = math.min(200, state.boatSpeed + 20)
-        boatSpeedLabel.Text = string.format("Target Speed: %d / 200", state.boatSpeed)
+local function setBoatSpeedFromRatio(ratio)
+    local clampedRatio = math.clamp(ratio, 0, 1)
+    state.boatSpeed = math.floor(clampedRatio * 200 + 0.5)
+    local finalRatio = state.boatSpeed / 200
+    meterFill.Size = UDim2.new(finalRatio, 0, 1, 0)
+    sliderKnob.Position = UDim2.new(finalRatio, 0, 0.5, 0)
+    speedMeterLabel.Text = string.format("Boat Speed: %d / 200", state.boatSpeed)
+end
+
+local slidingSpeed = false
+local function updateSliderFromX(posX)
+    local absPos = meterBg.AbsolutePosition.X
+    local absSize = meterBg.AbsoluteSize.X
+    if absSize <= 0 then return end
+    setBoatSpeedFromRatio((posX - absPos) / absSize)
+end
+
+sliderHitbox.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        slidingSpeed = true
+        updateSliderFromX(input.Position.X)
     end
-)
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if slidingSpeed and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        updateSliderFromX(input.Position.X)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        slidingSpeed = false
+    end
+end)
+
+local waterBtn = makeToggle(seaPage, "Walk on Water: OFF", 92, 44, 13, false)
+local boatBtn  = makeToggle(seaPage, "Boat Speed: OFF", 146, 44, 13, false)
 
 -- تبويب FAST ATTACK
 local fastAttackBtn = makeToggle(attackPage, "Fast Attack: OFF", 0, 40, 14, false)
@@ -344,7 +385,7 @@ local function updateWater(root)
     end
 end
 
--- القارب والعداد
+-- القارب والسرعة
 local function findBoat(character)
     local hum = character and character:FindFirstChildOfClass("Humanoid")
     local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -368,21 +409,10 @@ local function findBoat(character)
 end
 
 local function updateBoat(character)
-    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not state.boatSpeedEnabled then return end
     local seat, boat = findBoat(character)
-    if not seat and not boat then
-        speedMeterLabel.Text = "Boat Speed Meter: 0 / 200"
-        meterFill.Size = UDim2.new(0, 0, 1, 0)
-        return
-    end
+    if not seat then return end
 
-    local refPart = (boat and boat.PrimaryPart) or seat or root
-    local horiz = refPart and Vector3.new(refPart.AssemblyLinearVelocity.X, 0, refPart.AssemblyLinearVelocity.Z).Magnitude or 0
-    local shown = math.clamp(math.floor(horiz + 0.5), 0, 200)
-    speedMeterLabel.Text = string.format("Boat Speed Meter: %d / 200", shown)
-    meterFill.Size = UDim2.new(shown / 200, 0, 1, 0)
-
-    if not state.boatSpeedEnabled or not seat then return end
     local cap = math.clamp(state.boatSpeed, 0, 200)
     if seat:IsA("VehicleSeat") then
         seat.MaxSpeed = cap
@@ -393,6 +423,13 @@ local function updateBoat(character)
             if dir.Magnitude > 0.001 then
                 dir = dir.Unit * thr
                 seat.AssemblyLinearVelocity = Vector3.new(dir.X * cap, seat.AssemblyLinearVelocity.Y, dir.Z * cap)
+            end
+        end
+    end
+    if boat then
+        for _, d in ipairs(boat:GetDescendants()) do
+            if d:IsA("BodyVelocity") then
+                d.MaxForce = Vector3.new(1e5, 0, 1e5)
             end
         end
     end
