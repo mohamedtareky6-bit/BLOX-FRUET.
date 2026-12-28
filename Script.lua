@@ -1,134 +1,494 @@
-local function getCurrentBoat(character)
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local root = character and character:FindFirstChild("HumanoidRootPart")
+-- Blox Fruits KING UI (Clean Stable Build: THE SEA + FAST ATTACK)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
-    local seat = humanoid and humanoid.SeatPart
-    if seat and (seat:IsA("VehicleSeat") or seat:IsA("Seat")) then
-        local model = seat:FindFirstAncestorOfClass("Model")
-        return seat, model
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local camera = Workspace.CurrentCamera
+
+local vim = nil
+pcall(function()
+    vim = game:GetService("VirtualInputManager")
+end)
+
+-- الحالة
+local state = {
+    fastAttack = false,
+    autoProximity = true,
+    multiTarget = true,
+    autoFace = false,
+    walkOnWater = false,
+    boatSpeedEnabled = false,
+    boatSpeed = 120,
+    attackDelay = 0.06,
+    attackRange = 75,
+    maxTargets = 12,
+    activeTab = "THE SEA"
+}
+
+local lastAttack = 0
+local targetIndex = 0
+
+-- تنظيف سابق
+pcall(function()
+    local oldGui = playerGui:FindFirstChild("KingFastAttackGui")
+    if oldGui then oldGui:Destroy() end
+    local oldPlat = Workspace:FindFirstChild("KingWaterPlatform")
+    if oldPlat then oldPlat:Destroy() end
+end)
+
+-- واجهة المستخدم
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "KingFastAttackGui"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
+
+local function round(inst, r)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, r)
+    c.Parent = inst
+end
+
+local function stroke(inst, col, th)
+    local s = Instance.new("UIStroke")
+    s.Color = col
+    s.Thickness = th
+    s.Parent = inst
+end
+
+local kingButton = Instance.new("TextButton")
+kingButton.Name = "KingToggle"
+kingButton.Size = UDim2.new(0, 95, 0, 38)
+kingButton.Position = UDim2.new(0, 20, 0.5, -180)
+kingButton.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+kingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+kingButton.Font = Enum.Font.GothamBold
+kingButton.TextSize = 16
+kingButton.Text = "KING"
+kingButton.BorderSizePixel = 0
+kingButton.Parent = screenGui
+round(kingButton, 8)
+stroke(kingButton, Color3.fromRGB(70, 70, 70), 1.2)
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 265, 0, 360)
+mainFrame.Position = UDim2.new(0, 125, 0.5, -180)
+mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = true
+mainFrame.Parent = screenGui
+round(mainFrame, 10)
+stroke(mainFrame, Color3.fromRGB(55, 55, 55), 1.2)
+
+local seaTabBtn = Instance.new("TextButton")
+seaTabBtn.Size = UDim2.new(0.5, -16, 0, 32)
+seaTabBtn.Position = UDim2.new(0, 12, 0, 10)
+seaTabBtn.Font = Enum.Font.GothamBold
+seaTabBtn.TextSize = 12
+seaTabBtn.Text = "THE SEA"
+seaTabBtn.BorderSizePixel = 0
+seaTabBtn.Parent = mainFrame
+round(seaTabBtn, 7)
+
+local attackTabBtn = Instance.new("TextButton")
+attackTabBtn.Size = UDim2.new(0.5, -16, 0, 32)
+attackTabBtn.Position = UDim2.new(0.5, 4, 0, 10)
+attackTabBtn.Font = Enum.Font.GothamBold
+attackTabBtn.TextSize = 12
+attackTabBtn.Text = "FAST ATTACK"
+attackTabBtn.BorderSizePixel = 0
+attackTabBtn.Parent = mainFrame
+round(attackTabBtn, 7)
+
+local seaPage = Instance.new("Frame")
+seaPage.Size = UDim2.new(1, -24, 1, -54)
+seaPage.Position = UDim2.new(0, 12, 0, 48)
+seaPage.BackgroundTransparency = 1
+seaPage.Parent = mainFrame
+
+local attackPage = Instance.new("Frame")
+attackPage.Size = UDim2.new(1, -24, 1, -54)
+attackPage.Position = UDim2.new(0, 12, 0, 48)
+attackPage.BackgroundTransparency = 1
+attackPage.Parent = mainFrame
+
+local function styleToggle(btn, active, onTxt, offTxt)
+    btn.Text = active and onTxt or offTxt
+    btn.TextColor3 = active and Color3.fromRGB(90, 255, 140) or Color3.fromRGB(255, 90, 90)
+    btn.BackgroundColor3 = active and Color3.fromRGB(20, 42, 28) or Color3.fromRGB(28, 28, 28)
+end
+
+local function makeToggle(parent, text, y, h, size, active)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, 0, 0, h)
+    b.Position = UDim2.new(0, 0, 0, y)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = size
+    b.Text = text
+    b.BorderSizePixel = 0
+    b.Parent = parent
+    round(b, 8)
+    styleToggle(b, active, text, text)
+    return b
+end
+
+local function makeStepper(parent, labelText, y, onMinus, onPlus)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0.58, 0, 0, 30)
+    lbl.Position = UDim2.new(0, 0, 0, y)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = labelText
+    lbl.TextColor3 = Color3.fromRGB(180, 180, 180)
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 12
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = parent
+
+    local function smallBtn(txt, xOff)
+        local b = Instance.new("TextButton")
+        b.Size = UDim2.new(0, 36, 0, 28)
+        b.Position = UDim2.new(1, xOff, 0, y + 1)
+        b.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+        b.TextColor3 = Color3.fromRGB(255, 255, 255)
+        b.Font = Enum.Font.GothamBold
+        b.TextSize = 16
+        b.Text = txt
+        b.BorderSizePixel = 0
+        b.Parent = parent
+        round(b, 6)
+        return b
     end
 
+    local minus = smallBtn("-", -86)
+    local plus = smallBtn("+", -44)
+    minus.MouseButton1Click:Connect(onMinus)
+    plus.MouseButton1Click:Connect(onPlus)
+    return lbl
+end
+
+-- تبويب THE SEA
+local meterCard = Instance.new("Frame")
+meterCard.Size = UDim2.new(1, 0, 0, 62)
+meterCard.Position = UDim2.new(0, 0, 0, 4)
+meterCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+meterCard.BorderSizePixel = 0
+meterCard.Parent = seaPage
+round(meterCard, 8)
+stroke(meterCard, Color3.fromRGB(48, 48, 48), 1)
+
+local speedMeterLabel = Instance.new("TextLabel")
+speedMeterLabel.Size = UDim2.new(1, -16, 0, 24)
+speedMeterLabel.Position = UDim2.new(0, 8, 0, 4)
+speedMeterLabel.BackgroundTransparency = 1
+speedMeterLabel.Text = "Boat Speed Meter: 0 / 200"
+speedMeterLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
+speedMeterLabel.Font = Enum.Font.GothamBold
+speedMeterLabel.TextSize = 12
+speedMeterLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedMeterLabel.Parent = meterCard
+
+local meterBg = Instance.new("Frame")
+meterBg.Size = UDim2.new(1, -16, 0, 12)
+meterBg.Position = UDim2.new(0, 8, 0, 38)
+meterBg.BackgroundColor3 = Color3.fromRGB(36, 36, 36)
+meterBg.BorderSizePixel = 0
+meterBg.Parent = meterCard
+round(meterBg, 6)
+
+local meterFill = Instance.new("Frame")
+meterFill.Size = UDim2.new(0, 0, 1, 0)
+meterFill.BackgroundColor3 = Color3.fromRGB(90, 255, 140)
+meterFill.BorderSizePixel = 0
+meterFill.Parent = meterBg
+round(meterFill, 6)
+
+local waterBtn = makeToggle(seaPage, "Walk on Water: OFF", 78, 42, 13, false)
+local boatBtn  = makeToggle(seaPage, "Boat Speed: OFF", 128, 42, 13, false)
+
+local boatSpeedLabel
+boatSpeedLabel = makeStepper(seaPage, "Target Speed: 120 / 200", 180,
+    function()
+        state.boatSpeed = math.max(20, state.boatSpeed - 20)
+        boatSpeedLabel.Text = string.format("Target Speed: %d / 200", state.boatSpeed)
+    end,
+    function()
+        state.boatSpeed = math.min(200, state.boatSpeed + 20)
+        boatSpeedLabel.Text = string.format("Target Speed: %d / 200", state.boatSpeed)
+    end
+)
+
+-- تبويب FAST ATTACK
+local fastAttackBtn = makeToggle(attackPage, "Fast Attack: OFF", 0, 40, 14, false)
+local multiBtn      = makeToggle(attackPage, "Multi-Target All: ON", 48, 34, 12, true)
+local proxBtn       = makeToggle(attackPage, "Auto on Proximity: ON", 88, 34, 12, true)
+local faceBtn       = makeToggle(attackPage, "Auto-Face NPC: OFF", 128, 34, 12, false)
+
+local speedLabel
+speedLabel = makeStepper(attackPage, "Delay: 0.06s", 174,
+    function()
+        state.attackDelay = math.max(0.02, tonumber(string.format("%.2f", state.attackDelay - 0.02)))
+        speedLabel.Text = string.format("Delay: %.2fs", state.attackDelay)
+    end,
+    function()
+        state.attackDelay = math.min(0.50, tonumber(string.format("%.2f", state.attackDelay + 0.02)))
+        speedLabel.Text = string.format("Delay: %.2fs", state.attackDelay)
+    end
+)
+
+local rangeLabel
+rangeLabel = makeStepper(attackPage, "Range: 75", 218,
+    function()
+        state.attackRange = math.max(10, state.attackRange - 10)
+        rangeLabel.Text = string.format("Range: %d", state.attackRange)
+    end,
+    function()
+        state.attackRange = math.min(300, state.attackRange + 10)
+        rangeLabel.Text = string.format("Range: %d", state.attackRange)
+    end
+)
+
+local function refreshTabs()
+    local isSea = state.activeTab == "THE SEA"
+    seaPage.Visible = isSea
+    attackPage.Visible = not isSea
+    seaTabBtn.BackgroundColor3 = isSea and Color3.fromRGB(38, 38, 38) or Color3.fromRGB(20, 20, 20)
+    seaTabBtn.TextColor3 = isSea and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(150, 150, 150)
+    attackTabBtn.BackgroundColor3 = (not isSea) and Color3.fromRGB(38, 38, 38) or Color3.fromRGB(20, 20, 20)
+    attackTabBtn.TextColor3 = (not isSea) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(150, 150, 150)
+end
+refreshTabs()
+
+seaTabBtn.MouseButton1Click:Connect(function() state.activeTab = "THE SEA"; refreshTabs() end)
+attackTabBtn.MouseButton1Click:Connect(function() state.activeTab = "FAST ATTACK"; refreshTabs() end)
+
+-- سحب KING
+local dragging, dragInput, dragStart, startPos
+kingButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = kingButton.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+kingButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local d = input.Position - dragStart
+        kingButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        mainFrame.Position = UDim2.new(kingButton.Position.X.Scale, kingButton.Position.X.Offset + 105, kingButton.Position.Y.Scale, kingButton.Position.Y.Offset)
+    end
+end)
+kingButton.MouseButton1Click:Connect(function() mainFrame.Visible = not mainFrame.Visible end)
+
+waterBtn.MouseButton1Click:Connect(function()
+    state.walkOnWater = not state.walkOnWater
+    styleToggle(waterBtn, state.walkOnWater, "Walk on Water: ON", "Walk on Water: OFF")
+end)
+boatBtn.MouseButton1Click:Connect(function()
+    state.boatSpeedEnabled = not state.boatSpeedEnabled
+    styleToggle(boatBtn, state.boatSpeedEnabled, "Boat Speed: ON", "Boat Speed: OFF")
+end)
+fastAttackBtn.MouseButton1Click:Connect(function()
+    state.fastAttack = not state.fastAttack
+    styleToggle(fastAttackBtn, state.fastAttack, "Fast Attack: ON", "Fast Attack: OFF")
+end)
+multiBtn.MouseButton1Click:Connect(function()
+    state.multiTarget = not state.multiTarget
+    styleToggle(multiBtn, state.multiTarget, "Multi-Target All: ON", "Multi-Target All: OFF")
+end)
+proxBtn.MouseButton1Click:Connect(function()
+    state.autoProximity = not state.autoProximity
+    styleToggle(proxBtn, state.autoProximity, "Auto on Proximity: ON", "Auto on Proximity: OFF")
+end)
+faceBtn.MouseButton1Click:Connect(function()
+    state.autoFace = not state.autoFace
+    styleToggle(faceBtn, state.autoFace, "Auto-Face NPC: ON", "Auto-Face NPC: OFF")
+end)
+
+-- منصة الماء
+local waterPlatform = Instance.new("Part")
+waterPlatform.Name = "KingWaterPlatform"
+waterPlatform.Size = Vector3.new(28, 1, 28)
+waterPlatform.Anchored = true
+waterPlatform.CanCollide = false
+waterPlatform.Transparency = 1
+waterPlatform.Parent = Workspace
+
+local function updateWater(root)
+    if not state.walkOnWater or not root then
+        waterPlatform.CanCollide = false
+        return
+    end
+    local waterY = 0
+    local waterPart = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Water")
+    if waterPart and waterPart:IsA("BasePart") then
+        waterY = waterPart.Position.Y + (waterPart.Size.Y * 0.5)
+    end
+    if root.Position.Y <= waterY + 6 then
+        waterPlatform.CanCollide = true
+        waterPlatform.Position = Vector3.new(root.Position.X, waterY - 0.5, root.Position.Z)
+    else
+        waterPlatform.CanCollide = false
+    end
+end
+
+-- القارب والعداد
+local function findBoat(character)
+    local hum = character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    local seat = hum and hum.SeatPart
+    if seat and (seat:IsA("VehicleSeat") or seat:IsA("Seat")) then
+        return seat, seat:FindFirstAncestorOfClass("Model")
+    end
     if not root then return nil, nil end
 
-    local candidateFolders = {
-        Workspace:FindFirstChild("Boats"),
-        Workspace:FindFirstChild("Vehicles"),
-        Workspace
-    }
-
-    local bestModel, bestSeat, bestDist = nil, nil, 35
-    for _, container in ipairs(candidateFolders) do
-        if container then
-            for _, obj in ipairs(container:GetChildren()) do
-                if obj:IsA("Model") and obj ~= character then
-                    local vSeat = obj:FindFirstChildWhichIsA("VehicleSeat", true) or obj:FindFirstChildWhichIsA("Seat", true)
-                    local anchor = obj.PrimaryPart or vSeat or obj:FindFirstChildWhichIsA("BasePart", true)
-                    if vSeat and anchor then
-                        local dist = (anchor.Position - root.Position).Magnitude
-                        if dist < bestDist then
-                            bestDist = dist
-                            bestSeat = vSeat
-                            bestModel = obj
-                        end
-                    end
-                end
+    local boatsFolder = Workspace:FindFirstChild("Boats")
+    if boatsFolder then
+        for _, m in ipairs(boatsFolder:GetChildren()) do
+            local s = m:FindFirstChildWhichIsA("VehicleSeat", true) or m:FindFirstChildWhichIsA("Seat", true)
+            local p = m.PrimaryPart or s
+            if s and p and (p.Position - root.Position).Magnitude <= 30 then
+                return s, m
             end
         end
     end
-
-    return bestSeat, bestModel
+    return nil, nil
 end
 
-local function getBoatVelocity(seat, boat, root)
-    local parts = {}
-    if boat then
-        for _, d in ipairs(boat:GetDescendants()) do
-            if d:IsA("BasePart") and not d.Anchored then
-                table.insert(parts, d)
-            end
-        end
-    end
-    if #parts == 0 and seat then
-        table.insert(parts, seat)
-    end
-    if #parts == 0 and root then
-        table.insert(parts, root)
-    end
-
-    local maxSpeed = 0
-    for _, p in ipairs(parts) do
-        local v = p.AssemblyLinearVelocity
-        local horiz = Vector3.new(v.X, 0, v.Z).Magnitude
-        if horiz > maxSpeed then
-            maxSpeed = horiz
-        end
-    end
-
-    return maxSpeed, parts
-end
-
-local function updateBoatSpeed(character)
+local function updateBoat(character)
     local root = character and character:FindFirstChild("HumanoidRootPart")
-    local seat, boat = getCurrentBoat(character)
+    local seat, boat = findBoat(character)
     if not seat and not boat then
         speedMeterLabel.Text = "Boat Speed Meter: 0 / 200"
         meterFill.Size = UDim2.new(0, 0, 1, 0)
         return
     end
 
-    local horizSpeed, parts = getBoatVelocity(seat, boat, root)
-    local displaySpeed = math.clamp(math.floor(horizSpeed + 0.5), 0, 200)
-    speedMeterLabel.Text = string.format("Boat Speed Meter: %d / 200", displaySpeed)
-    meterFill.Size = UDim2.new(displaySpeed / 200, 0, 1, 0)
+    local refPart = (boat and boat.PrimaryPart) or seat or root
+    local horiz = refPart and Vector3.new(refPart.AssemblyLinearVelocity.X, 0, refPart.AssemblyLinearVelocity.Z).Magnitude or 0
+    local shown = math.clamp(math.floor(horiz + 0.5), 0, 200)
+    speedMeterLabel.Text = string.format("Boat Speed Meter: %d / 200", shown)
+    meterFill.Size = UDim2.new(shown / 200, 0, 1, 0)
 
-    if not boatSpeedEnabled then return end
-
-    local clampedSpeed = math.clamp(boatSpeed, 0, 200)
-    if seat and seat:IsA("VehicleSeat") then
-        pcall(function()
-            seat.MaxSpeed = clampedSpeed
-        end)
-    end
-
-    local throttle = 0
-    if seat and seat:IsA("VehicleSeat") then
-        throttle = (seat.ThrottleFloat ~= 0 and seat.ThrottleFloat) or seat.Throttle
-    end
-
-    local moveDir = Vector3.zero
-    if math.abs(throttle) > 0.05 and seat then
-        local look = seat.CFrame.LookVector
-        moveDir = Vector3.new(look.X, 0, look.Z)
-        if moveDir.Magnitude > 0.001 then
-            moveDir = moveDir.Unit * throttle
-        end
-    elseif root and root.AssemblyLinearVelocity.Magnitude > 2 then
-        local rv = root.AssemblyLinearVelocity
-        local horiz = Vector3.new(rv.X, 0, rv.Z)
-        if horiz.Magnitude > 0.001 then
-            moveDir = horiz.Unit
-        end
-    end
-
-    if moveDir.Magnitude > 0.01 then
-        for _, p in ipairs(parts) do
-            pcall(function()
-                local curY = p.AssemblyLinearVelocity.Y
-                p.AssemblyLinearVelocity = Vector3.new(moveDir.X * clampedSpeed, curY, moveDir.Z * clampedSpeed)
-            end)
-        end
-    end
-
-    if boat then
-        for _, obj in ipairs(boat:GetDescendants()) do
-            if obj:IsA("BodyVelocity") then
-                pcall(function()
-                    obj.MaxForce = Vector3.new(1e5, 0, 1e5)
-                    if moveDir.Magnitude > 0.01 then
-                        obj.Velocity = Vector3.new(moveDir.X * clampedSpeed, obj.Velocity.Y, moveDir.Z * clampedSpeed)
-                    end
-                end)
+    if not state.boatSpeedEnabled or not seat then return end
+    local cap = math.clamp(state.boatSpeed, 0, 200)
+    if seat:IsA("VehicleSeat") then
+        seat.MaxSpeed = cap
+        local thr = (seat.ThrottleFloat ~= 0 and seat.ThrottleFloat) or seat.Throttle
+        if math.abs(thr) > 0.05 then
+            local look = seat.CFrame.LookVector
+            local dir = Vector3.new(look.X, 0, look.Z)
+            if dir.Magnitude > 0.001 then
+                dir = dir.Unit * thr
+                seat.AssemblyLinearVelocity = Vector3.new(dir.X * cap, seat.AssemblyLinearVelocity.Y, dir.Z * cap)
             end
         end
     end
 end
+
+-- الهجوم
+local function getTargets(origin)
+    local out = {}
+    local enemies = Workspace:FindFirstChild("Enemies")
+    if not enemies then return out end
+    for _, m in ipairs(enemies:GetChildren()) do
+        local hum = m:FindFirstChildOfClass("Humanoid")
+        local hrp = m:FindFirstChild("HumanoidRootPart")
+        if hum and hrp and hum.Health > 0 then
+            local d = (hrp.Position - origin).Magnitude
+            if d <= state.attackRange then
+                table.insert(out, {model = m, part = hrp, dist = d})
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.dist < b.dist end)
+    if #out > state.maxTargets then
+        local t = {}
+        for i = 1, state.maxTargets do t[i] = out[i] end
+        return t
+    end
+    return out
+end
+
+local function clickTool(tool)
+    if not UserInputService.TouchEnabled then
+        if type(mouse1click) == "function" then pcall(mouse1click) end
+        if vim then
+            pcall(function()
+                local vp = (camera and camera.ViewportSize) or Vector2.new(800, 600)
+                vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, true, game, 1)
+                vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, false, game, 1)
+            end)
+        end
+    end
+    if tool then pcall(function() tool:Activate() end) end
+end
+
+local function doAttack(targets, tool)
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root or #targets == 0 then return end
+
+    targetIndex = (targetIndex % #targets) + 1
+    local focus = state.multiTarget and targets[targetIndex] or targets[1]
+
+    if state.autoFace and focus and focus.part then
+        local look = Vector3.new(focus.part.Position.X, root.Position.Y, focus.part.Position.Z)
+        root.CFrame = CFrame.lookAt(root.Position, look)
+    end
+
+    local net = ReplicatedStorage:FindFirstChild("Modules")
+    net = net and net:FindFirstChild("Net")
+    if net then
+        local regAtk = net:FindFirstChild("RE/RegisterAttack")
+        local regHit = net:FindFirstChild("RE/RegisterHit")
+        if regAtk then pcall(function() regAtk:FireServer(0) end) end
+        if regHit then
+            local parts = {}
+            for _, e in ipairs(targets) do table.insert(parts, {e.model, e.part}) end
+            if state.multiTarget then
+                for _, e in ipairs(targets) do
+                    pcall(function() regHit:FireServer(e.part, parts) end)
+                end
+            else
+                pcall(function() regHit:FireServer(focus.part, {{focus.model, focus.part}}) end)
+            end
+        end
+    end
+
+    clickTool(tool)
+end
+
+RunService.Heartbeat:Connect(function()
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not char or not root or not hum or hum.Health <= 0 then return end
+
+    pcall(updateWater, root)
+    pcall(updateBoat, char)
+
+    local tool = char:FindFirstChildOfClass("Tool")
+    if not tool then return end
+
+    local targets = getTargets(root.Position)
+    if not ((state.fastAttack or state.autoProximity) and #targets > 0) then return end
+
+    local now = os.clock()
+    if now - lastAttack >= state.attackDelay then
+        lastAttack = now
+        pcall(doAttack, targets, tool)
+    end
+end)
