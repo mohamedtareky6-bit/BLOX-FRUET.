@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Fixed Icon Toggle + Walk on Water ON by Default + Tiny ZEZ Icon + YAS/NO Unload)
+-- ZEZ Blox Fruits Script (Lite/Optimized + Tiny Icon + Walk on Water ON + YAS/NO Unload)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,18 +11,16 @@ local playerGui = player:WaitForChild("PlayerGui")
 local camera = Workspace.CurrentCamera
 
 local vim = nil
-pcall(function()
-	vim = game:GetService("VirtualInputManager")
-end)
+pcall(function() vim = game:GetService("VirtualInputManager") end)
 
 local MAX_BOAT_SPEED = 600
 local ICON_SIZE = 44
 local scriptUnloaded = false
 local connections = {}
 
-local function trackConn(conn)
-	table.insert(connections, conn)
-	return conn
+local function trackConn(c)
+	connections[#connections + 1] = c
+	return c
 end
 
 local state = {
@@ -30,7 +28,7 @@ local state = {
 	autoProximity = true,
 	multiTarget = true,
 	autoFace = false,
-	walkOnWater = true, -- متفعل افتراضيا عند تشغيل السكربت
+	walkOnWater = true,
 	boatSpeedEnabled = false,
 	boatSpeed = 120,
 	AntiLagUsed = false,
@@ -46,28 +44,18 @@ local state = {
 	pvpTargetPart = "Head"
 }
 
-local lastAttack = 0
+local lastAttack, lastPvpScan, lastBoatScan = 0, 0, 0
 local targetIndex = 0
-local currentPvpTarget = nil
+local currentPvpTarget, cachedBoatSeat, cachedBoatModel = nil, nil, nil
 
-local function cleanupOldGui()
-	for _, name in ipairs({ "ZezFastAttackGui", "KingFastAttackGui" }) do
-		pcall(function()
-			local g = playerGui:FindFirstChild(name)
-			if g then g:Destroy() end
-		end)
-		pcall(function()
-			local coreGui = game:GetService("CoreGui")
-			local g = coreGui:FindFirstChild(name)
-			if g then g:Destroy() end
-		end)
+pcall(function()
+	for _, n in ipairs({ "ZezFastAttackGui", "KingFastAttackGui" }) do
+		local g = playerGui:FindFirstChild(n) or game:GetService("CoreGui"):FindFirstChild(n)
+		if g then g:Destroy() end
 	end
-	pcall(function()
-		local plat = Workspace:FindFirstChild("KingWaterPlatform")
-		if plat then plat:Destroy() end
-	end)
-end
-cleanupOldGui()
+	local plat = Workspace:FindFirstChild("KingWaterPlatform")
+	if plat then plat:Destroy() end
+end)
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "ZezFastAttackGui"
@@ -76,38 +64,31 @@ screenGui.IgnoreGuiInset = true
 screenGui.DisplayOrder = 999999
 screenGui.Parent = playerGui
 
-local function round(inst, r)
+local function round(i, r)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, r)
-	c.Parent = inst
+	c.Parent = i
 end
-
-local function stroke(inst, col, th, tr)
+local function stroke(i, col, th, tr)
 	local s = Instance.new("UIStroke")
-	s.Color = col
-	s.Thickness = th
-	s.Transparency = tr or 0
+	s.Color, s.Thickness, s.Transparency = col, th, tr or 0
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = inst
+	s.Parent = i
 end
-
 local function bindClick(btn, fn)
-	local firing = false
-	local function run()
-		if scriptUnloaded or firing then return end
-		firing = true
+	local busy = false
+	local function fire()
+		if scriptUnloaded or busy then return end
+		busy = true
 		pcall(fn)
-		task.defer(function()
-			firing = false
-		end)
+		task.defer(function() busy = false end)
 	end
-	btn.MouseButton1Click:Connect(run)
-	btn.Activated:Connect(run)
+	btn.MouseButton1Click:Connect(fire)
+	btn.Activated:Connect(fire)
 end
 
--- أيقونة مربعة ZEZ حمراء صغيرة
+-- أيقونة ZEZ صغيرة
 local zezButton = Instance.new("TextButton")
-zezButton.Name = "ZezIcon"
 zezButton.Size = UDim2.fromOffset(ICON_SIZE, ICON_SIZE)
 zezButton.Position = UDim2.fromOffset(16, 140)
 zezButton.BackgroundColor3 = Color3.fromRGB(28, 6, 10)
@@ -122,36 +103,26 @@ stroke(zezButton, Color3.fromRGB(255, 32, 48), 1.6, 0.05)
 
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
-mainFrame.Name = "MainFrame"
 mainFrame.Size = UDim2.fromOffset(320, 344)
 mainFrame.Position = UDim2.fromOffset(72, 140)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Active = true
-mainFrame.Visible = true
 mainFrame.Parent = screenGui
 round(mainFrame, 10)
 stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
 local function positionMainNearIcon()
 	local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
-	local iconPos = zezButton.AbsolutePosition
-	local iconSize = zezButton.AbsoluteSize
-	local frameSize = mainFrame.AbsoluteSize
-	if frameSize.X == 0 then frameSize = Vector2.new(320, 344) end
-
-	local targetX = iconPos.X + iconSize.X + 10
-	if targetX + frameSize.X > vp.X - 8 then
-		targetX = math.max(8, iconPos.X - frameSize.X - 10)
-	end
-	local targetY = math.clamp(iconPos.Y, 8, math.max(8, vp.Y - frameSize.Y - 8))
-	mainFrame.Position = UDim2.fromOffset(targetX, targetY)
+	local p, s = zezButton.AbsolutePosition, zezButton.AbsoluteSize
+	local x = p.X + s.X + 10
+	if x + 320 > vp.X - 8 then x = math.max(8, p.X - 330) end
+	mainFrame.Position = UDim2.fromOffset(x, math.clamp(p.Y, 8, math.max(8, vp.Y - 352)))
 end
 task.defer(positionMainNearIcon)
 
--- زر X في أعلى يمين القائمة
+-- زر X + تأكيد YAS / NO
 local unloadBtn = Instance.new("TextButton")
-unloadBtn.Name = "UnloadScriptBtn"
 unloadBtn.Size = UDim2.fromOffset(28, 28)
 unloadBtn.Position = UDim2.new(1, -36, 0, 8)
 unloadBtn.BackgroundColor3 = Color3.fromRGB(90, 16, 24)
@@ -163,9 +134,7 @@ unloadBtn.BorderSizePixel = 0
 unloadBtn.Parent = mainFrame
 round(unloadBtn, 7)
 
--- نافذة تأكيد YAS / NO
 local confirmFrame = Instance.new("Frame")
-confirmFrame.Name = "ConfirmUnloadFrame"
 confirmFrame.Size = UDim2.fromOffset(236, 132)
 confirmFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 confirmFrame.Position = UDim2.fromScale(0.5, 0.5)
@@ -212,70 +181,53 @@ noBtn.BorderSizePixel = 0
 noBtn.Parent = confirmFrame
 round(noBtn, 8)
 
--- التبويبات
-local function makeTab(text, xScale, xOff, wScale, wOff)
+-- التبويبات والصفحات
+local tabs, pages = {}, {}
+local tabNames = { "THE SEA", "FAST ATTACK", "PVP", "Quality" }
+for idx, name in ipairs(tabNames) do
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(wScale, wOff, 0, 30)
-	b.Position = UDim2.new(xScale, xOff, 0, 42)
+	b.Size = UDim2.new(0.25, -6, 0, 30)
+	b.Position = UDim2.new((idx - 1) * 0.25, 6, 0, 42)
 	b.Font = Enum.Font.SourceSansBold
 	b.TextSize = 13
-	b.Text = text
+	b.Text = name
 	b.BorderSizePixel = 0
 	b.Parent = mainFrame
 	round(b, 7)
-	return b
+	tabs[name] = b
+
+	local p = Instance.new("Frame")
+	p.Size = UDim2.new(1, -24, 1, -84)
+	p.Position = UDim2.new(0, 12, 0, 78)
+	p.BackgroundTransparency = 1
+	p.Parent = mainFrame
+	pages[name] = p
 end
 
-local seaTabBtn     = makeTab("THE SEA",     0.00, 8,  0.25, -8)
-local attackTabBtn  = makeTab("FAST ATTACK", 0.25, 2,  0.25, -6)
-local pvpTabBtn     = makeTab("PVP",         0.50, -2, 0.25, -6)
-local qualityTabBtn = makeTab("Quality",     0.75, -6, 0.25, -2)
-
-local function makePage()
-	local f = Instance.new("Frame")
-	f.Size = UDim2.new(1, -24, 1, -84)
-	f.Position = UDim2.new(0, 12, 0, 78)
-	f.BackgroundTransparency = 1
-	f.Parent = mainFrame
-	return f
-end
-
-local seaPage     = makePage()
-local attackPage  = makePage()
-local pvpPage     = makePage()
-local qualityPage = makePage()
-
-local function setPagesVisible(v)
-	seaPage.Visible     = v and (state.activeTab == "THE SEA")
-	attackPage.Visible  = v and (state.activeTab == "FAST ATTACK")
-	pvpPage.Visible     = v and (state.activeTab == "PVP")
-	qualityPage.Visible = v and (state.activeTab == "Quality")
-end
-
-local function styleToggle(btn, active, onTxt, offTxt)
-	btn.Text = active and onTxt or offTxt
+local function styleToggle(btn, active, txt)
+	btn.Text = txt .. (active and ": ON" or ": OFF")
 	btn.TextColor3 = active and Color3.fromRGB(90, 255, 140) or Color3.fromRGB(255, 90, 90)
 	btn.BackgroundColor3 = active and Color3.fromRGB(20, 42, 28) or Color3.fromRGB(28, 28, 28)
 end
 
-local function makeToggle(parent, text, y, h, size, active)
+local function makeToggle(parent, baseTxt, y, h, size, active, onClick)
 	local b = Instance.new("TextButton")
 	b.Size = UDim2.new(1, 0, 0, h)
-	b.Position = UDim2.new(0, 0, 0, y)
+	b.Position = UDim2.fromOffset(0, y)
 	b.Font = Enum.Font.SourceSansBold
 	b.TextSize = size
-	b.Text = text
 	b.BorderSizePixel = 0
 	b.Parent = parent
 	round(b, 8)
-	styleToggle(b, active, text, text)
+	styleToggle(b, active, baseTxt)
+	bindClick(b, function() onClick(b) end)
 	return b
 end
 
 local function makeStepper(parent, labelText, y, onMinus, onPlus)
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(0.58, 0, 0, 30)
-	lbl.Position = UDim2.new(0, 0, 0, y)
+	lbl.Position = UDim2.fromOffset(0, y)
 	lbl.BackgroundTransparency = 1
 	lbl.Text = labelText
 	lbl.TextColor3 = Color3.fromRGB(185, 185, 185)
@@ -284,32 +236,43 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Parent = parent
 
-	local function smallBtn(txt, xOff)
+	for i, cfg in ipairs({ { "-", -86, onMinus }, { "+", -44, onPlus } }) do
 		local b = Instance.new("TextButton")
-		b.Size = UDim2.new(0, 36, 0, 28)
-		b.Position = UDim2.new(1, xOff, 0, y + 1)
+		b.Size = UDim2.fromOffset(36, 28)
+		b.Position = UDim2.new(1, cfg[2], 0, y + 1)
 		b.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
-		b.TextColor3 = Color3.fromRGB(255, 255, 255)
+		b.TextColor3 = Color3.new(1, 1, 1)
 		b.Font = Enum.Font.SourceSansBold
 		b.TextSize = 18
-		b.Text = txt
+		b.Text = cfg[1]
 		b.BorderSizePixel = 0
 		b.Parent = parent
 		round(b, 6)
-		return b
+		bindClick(b, cfg[3])
 	end
-
-	local minus = smallBtn("-", -86)
-	local plus = smallBtn("+", -44)
-	bindClick(minus, onMinus)
-	bindClick(plus, onPlus)
 	return lbl
 end
 
+local function refreshTabs()
+	local showPages = not confirmFrame.Visible
+	for name, p in pairs(pages) do
+		local active = (state.activeTab == name)
+		p.Visible = showPages and active
+		local t = tabs[name]
+		t.BackgroundColor3 = active and Color3.fromRGB(68, 16, 24) or Color3.fromRGB(20, 20, 20)
+		t.TextColor3 = active and Color3.fromRGB(255, 90, 105) or Color3.fromRGB(150, 150, 150)
+	end
+end
+refreshTabs()
+for name, t in pairs(tabs) do
+	bindClick(t, function() state.activeTab = name; refreshTabs() end)
+end
+
 -- THE SEA
+local seaPage = pages["THE SEA"]
 local meterCard = Instance.new("Frame")
 meterCard.Size = UDim2.new(1, 0, 0, 78)
-meterCard.Position = UDim2.new(0, 0, 0, 4)
+meterCard.Position = UDim2.fromOffset(0, 4)
 meterCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 meterCard.BorderSizePixel = 0
 meterCard.Parent = seaPage
@@ -318,7 +281,7 @@ stroke(meterCard, Color3.fromRGB(55, 55, 55), 1)
 
 local speedMeterLabel = Instance.new("TextLabel")
 speedMeterLabel.Size = UDim2.new(1, -16, 0, 24)
-speedMeterLabel.Position = UDim2.new(0, 8, 0, 6)
+speedMeterLabel.Position = UDim2.fromOffset(8, 6)
 speedMeterLabel.BackgroundTransparency = 1
 speedMeterLabel.Text = string.format("Boat Speed: %d / %d", state.boatSpeed, MAX_BOAT_SPEED)
 speedMeterLabel.TextColor3 = Color3.fromRGB(245, 245, 245)
@@ -329,7 +292,7 @@ speedMeterLabel.Parent = meterCard
 
 local sliderHitbox = Instance.new("TextButton")
 sliderHitbox.Size = UDim2.new(1, -16, 0, 32)
-sliderHitbox.Position = UDim2.new(0, 8, 0, 36)
+sliderHitbox.Position = UDim2.fromOffset(8, 36)
 sliderHitbox.BackgroundTransparency = 1
 sliderHitbox.Text = ""
 sliderHitbox.AutoButtonColor = false
@@ -351,16 +314,18 @@ meterFill.Parent = meterBg
 round(meterFill, 7)
 
 local sliderKnob = Instance.new("Frame")
-sliderKnob.Size = UDim2.new(0, 20, 0, 24)
+sliderKnob.Size = UDim2.fromOffset(20, 24)
 sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
 sliderKnob.Position = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 0.5, 0)
-sliderKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+sliderKnob.BackgroundColor3 = Color3.new(1, 1, 1)
 sliderKnob.BorderSizePixel = 0
 sliderKnob.Parent = meterBg
 round(sliderKnob, 6)
 
-local function setBoatSpeedFromRatio(ratio)
-	local r = math.clamp(ratio, 0, 1)
+local slidingSpeed = false
+local function setBoatSpeedFromX(posX)
+	if meterBg.AbsoluteSize.X <= 0 then return end
+	local r = math.clamp((posX - meterBg.AbsolutePosition.X) / meterBg.AbsoluteSize.X, 0, 1)
 	state.boatSpeed = math.floor(r * MAX_BOAT_SPEED + 0.5)
 	local fr = state.boatSpeed / MAX_BOAT_SPEED
 	meterFill.Size = UDim2.new(fr, 0, 1, 0)
@@ -368,259 +333,148 @@ local function setBoatSpeedFromRatio(ratio)
 	speedMeterLabel.Text = string.format("Boat Speed: %d / %d", state.boatSpeed, MAX_BOAT_SPEED)
 end
 
-local slidingSpeed = false
-local function updateSliderFromX(posX)
-	local absPos = meterBg.AbsolutePosition.X
-	local absSize = meterBg.AbsoluteSize.X
-	if absSize <= 0 then return end
-	setBoatSpeedFromRatio((posX - absPos) / absSize)
-end
-
 sliderHitbox.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		slidingSpeed = true
-		updateSliderFromX(input.Position.X)
+		setBoatSpeedFromX(input.Position.X)
 	end
 end)
-
 trackConn(UserInputService.InputChanged:Connect(function(input)
-	if scriptUnloaded then return end
-	if slidingSpeed and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-		updateSliderFromX(input.Position.X)
+	if not scriptUnloaded and slidingSpeed and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		setBoatSpeedFromX(input.Position.X)
 	end
 end))
-
 trackConn(UserInputService.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		slidingSpeed = false
 	end
 end))
 
-local waterBtn = makeToggle(seaPage, "Walk on Water: OFF", 98, 44, 15, state.walkOnWater)
-styleToggle(waterBtn, state.walkOnWater, "Walk on Water: ON", "Walk on Water: OFF")
-local boatBtn  = makeToggle(seaPage, "Boat Speed: OFF", 154, 44, 15, false)
+makeToggle(seaPage, "Walk on Water", 98, 44, 15, state.walkOnWater, function(b)
+	state.walkOnWater = not state.walkOnWater; styleToggle(b, state.walkOnWater, "Walk on Water")
+end)
+makeToggle(seaPage, "Boat Speed", 154, 44, 15, state.boatSpeedEnabled, function(b)
+	state.boatSpeedEnabled = not state.boatSpeedEnabled; styleToggle(b, state.boatSpeedEnabled, "Boat Speed")
+end)
 
 -- FAST ATTACK
-local fastAttackBtn = makeToggle(attackPage, "Fast Attack: OFF", 0, 40, 16, false)
-local multiBtn      = makeToggle(attackPage, "Multi-Target All: ON", 48, 34, 14, true)
-local proxBtn       = makeToggle(attackPage, "Auto on Proximity: ON", 88, 34, 14, true)
-local faceBtn       = makeToggle(attackPage, "Auto-Face NPC: OFF", 128, 34, 14, false)
+local attackPage = pages["FAST ATTACK"]
+makeToggle(attackPage, "Fast Attack", 0, 40, 16, state.fastAttack, function(b)
+	state.fastAttack = not state.fastAttack; styleToggle(b, state.fastAttack, "Fast Attack")
+end)
+makeToggle(attackPage, "Multi-Target All", 48, 34, 14, state.multiTarget, function(b)
+	state.multiTarget = not state.multiTarget; styleToggle(b, state.multiTarget, "Multi-Target All")
+end)
+makeToggle(attackPage, "Auto on Proximity", 88, 34, 14, state.autoProximity, function(b)
+	state.autoProximity = not state.autoProximity; styleToggle(b, state.autoProximity, "Auto on Proximity")
+end)
+makeToggle(attackPage, "Auto-Face NPC", 128, 34, 14, state.autoFace, function(b)
+	state.autoFace = not state.autoFace; styleToggle(b, state.autoFace, "Auto-Face NPC")
+end)
 
-local speedLabel
-speedLabel = makeStepper(attackPage, "Delay: 0.06s", 174,
-	function()
-		state.attackDelay = math.max(0.02, tonumber(string.format("%.2f", state.attackDelay - 0.02)))
-		speedLabel.Text = string.format("Delay: %.2fs", state.attackDelay)
-	end,
-	function()
-		state.attackDelay = math.min(0.50, tonumber(string.format("%.2f", state.attackDelay + 0.02)))
-		speedLabel.Text = string.format("Delay: %.2fs", state.attackDelay)
-	end
+local speedLbl = makeStepper(attackPage, "Delay: 0.06s", 174,
+	function() state.attackDelay = math.max(0.02, state.attackDelay - 0.02); speedLbl.Text = string.format("Delay: %.2fs", state.attackDelay) end,
+	function() state.attackDelay = math.min(0.50, state.attackDelay + 0.02); speedLbl.Text = string.format("Delay: %.2fs", state.attackDelay) end
 )
-
-local rangeLabel
-rangeLabel = makeStepper(attackPage, "Range: 75", 218,
-	function()
-		state.attackRange = math.max(10, state.attackRange - 10)
-		rangeLabel.Text = string.format("Range: %d", state.attackRange)
-	end,
-	function()
-		state.attackRange = math.min(300, state.attackRange + 10)
-		rangeLabel.Text = string.format("Range: %d", state.attackRange)
-	end
+local rangeLbl = makeStepper(attackPage, "Range: 75", 218,
+	function() state.attackRange = math.max(10, state.attackRange - 10); rangeLbl.Text = "Range: " .. state.attackRange end,
+	function() state.attackRange = math.min(300, state.attackRange + 10); rangeLbl.Text = "Range: " .. state.attackRange end
 )
 
 -- PVP
-local silentBtn = makeToggle(pvpPage, "Silent (360): ON", 0, 38, 15, state.silentAim)
-local camAimBtn = makeToggle(pvpPage, "Cam Lock: OFF", 44, 34, 14, state.camAimbot)
-local pvpTeamBtn = makeToggle(pvpPage, "Team Check: OFF", 84, 34, 14, state.pvpTeamCheck)
-local pvpPartBtn = makeToggle(pvpPage, "Target: Head", 124, 34, 14, false)
+local pvpPage = pages["PVP"]
+makeToggle(pvpPage, "Silent (360)", 0, 38, 15, state.silentAim, function(b)
+	state.silentAim = not state.silentAim; styleToggle(b, state.silentAim, "Silent (360)")
+end)
+makeToggle(pvpPage, "Cam Lock", 44, 34, 14, state.camAimbot, function(b)
+	state.camAimbot = not state.camAimbot; styleToggle(b, state.camAimbot, "Cam Lock")
+end)
+makeToggle(pvpPage, "Team Check", 84, 34, 14, state.pvpTeamCheck, function(b)
+	state.pvpTeamCheck = not state.pvpTeamCheck; styleToggle(b, state.pvpTeamCheck, "Team Check")
+end)
+
+local pvpPartBtn = makeToggle(pvpPage, "Target: Head", 124, 34, 14, false, function(b)
+	state.pvpTargetPart = (state.pvpTargetPart == "Head") and "HumanoidRootPart" or "Head"
+	b.Text = "Target: " .. (state.pvpTargetPart == "Head" and "Head" or "Body")
+end)
 pvpPartBtn.TextColor3 = Color3.fromRGB(160, 220, 255)
 pvpPartBtn.BackgroundColor3 = Color3.fromRGB(24, 34, 48)
 
-local pvpDistLbl
-pvpDistLbl = makeStepper(pvpPage, "Max Dist: 250", 168,
-	function()
-		state.pvpMaxDist = math.max(50, state.pvpMaxDist - 50)
-		pvpDistLbl.Text = "Max Dist: " .. state.pvpMaxDist
-	end,
-	function()
-		state.pvpMaxDist = math.min(1000, state.pvpMaxDist + 50)
-		pvpDistLbl.Text = "Max Dist: " .. state.pvpMaxDist
-	end
+local distLbl = makeStepper(pvpPage, "Max Dist: 250", 168,
+	function() state.pvpMaxDist = math.max(50, state.pvpMaxDist - 50); distLbl.Text = "Max Dist: " .. state.pvpMaxDist end,
+	function() state.pvpMaxDist = math.min(1000, state.pvpMaxDist + 50); distLbl.Text = "Max Dist: " .. state.pvpMaxDist end
 )
-
-local pvpSmoothLbl
-pvpSmoothLbl = makeStepper(pvpPage, "Smooth: 0.25", 206,
-	function()
-		state.pvpSmoothness = math.max(0.05, tonumber(string.format("%.2f", state.pvpSmoothness - 0.05)))
-		pvpSmoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness)
-	end,
-	function()
-		state.pvpSmoothness = math.min(1.00, tonumber(string.format("%.2f", state.pvpSmoothness + 0.05)))
-		pvpSmoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness)
-	end
+local smoothLbl = makeStepper(pvpPage, "Smooth: 0.25", 206,
+	function() state.pvpSmoothness = math.max(0.05, state.pvpSmoothness - 0.05); smoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness) end,
+	function() state.pvpSmoothness = math.min(1.00, state.pvpSmoothness + 0.05); smoothLbl.Text = string.format("Smooth: %.2f", state.pvpSmoothness) end
 )
 
 -- Quality
-local antiLagBtn = makeToggle(qualityPage, "Anti-Lag: OFF", 8, 44, 15, false)
-
-local qualityInfo = Instance.new("TextLabel")
-qualityInfo.Size = UDim2.new(1, 0, 0, 66)
-qualityInfo.Position = UDim2.new(0, 0, 0, 62)
-qualityInfo.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-qualityInfo.Text = "Disables shadows/fog, switches parts to SmoothPlastic, hides decals & particles."
-qualityInfo.TextWrapped = true
-qualityInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
-qualityInfo.Font = Enum.Font.SourceSans
-qualityInfo.TextSize = 14
-qualityInfo.BorderSizePixel = 0
-qualityInfo.Parent = qualityPage
-round(qualityInfo, 8)
-
-local function applyAntiLag()
+local qualityPage = pages["Quality"]
+makeToggle(qualityPage, "Anti-Lag", 8, 44, 15, false, function(b)
 	if state.AntiLagUsed then return end
 	state.AntiLagUsed = true
-
 	Lighting.GlobalShadows = false
 	Lighting.FogEnd = 9e9
-
-	for _, v in ipairs(Workspace:GetDescendants()) do
-		if v:IsA("BasePart") then
-			v.Material = Enum.Material.SmoothPlastic
-			v.Reflectance = 0
-		elseif v:IsA("Decal") or v:IsA("Texture") then
-			v.Transparency = 1
-		elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then
-			v.Enabled = false
+	task.spawn(function()
+		local desc = Workspace:GetDescendants()
+		for i = 1, #desc do
+			local v = desc[i]
+			if v:IsA("BasePart") then v.Material = Enum.Material.SmoothPlastic; v.Reflectance = 0
+			elseif v:IsA("Decal") or v:IsA("Texture") then v.Transparency = 1
+			elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then v.Enabled = false end
+			if i % 600 == 0 then task.wait() end
 		end
-	end
-end
-
-bindClick(antiLagBtn, function()
-	applyAntiLag()
-	styleToggle(antiLagBtn, true, "Anti-Lag: ON", "Anti-Lag: ON")
+	end)
+	styleToggle(b, true, "Anti-Lag")
 end)
 
-local function refreshTabs()
-	local tab = state.activeTab
-	setPagesVisible(not confirmFrame.Visible)
+local qInfo = Instance.new("TextLabel")
+qInfo.Size = UDim2.new(1, 0, 0, 66)
+qInfo.Position = UDim2.fromOffset(0, 62)
+qInfo.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+qInfo.Text = "Lite Anti-Lag: disables shadows/fog & simplifies parts in batches."
+qInfo.TextWrapped = true
+qInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
+qInfo.Font = Enum.Font.SourceSans
+qInfo.TextSize = 14
+qInfo.BorderSizePixel = 0
+qInfo.Parent = qualityPage
+round(qInfo, 8)
 
-	local function styleTab(btn, active)
-		btn.BackgroundColor3 = active and Color3.fromRGB(68, 16, 24) or Color3.fromRGB(20, 20, 20)
-		btn.TextColor3 = active and Color3.fromRGB(255, 90, 105) or Color3.fromRGB(150, 150, 150)
-	end
-
-	styleTab(seaTabBtn,     tab == "THE SEA")
-	styleTab(attackTabBtn,  tab == "FAST ATTACK")
-	styleTab(pvpTabBtn,     tab == "PVP")
-	styleTab(qualityTabBtn, tab == "Quality")
-end
-refreshTabs()
-
-bindClick(seaTabBtn,     function() state.activeTab = "THE SEA";     refreshTabs() end)
-bindClick(attackTabBtn,  function() state.activeTab = "FAST ATTACK"; refreshTabs() end)
-bindClick(pvpTabBtn,     function() state.activeTab = "PVP";         refreshTabs() end)
-bindClick(qualityTabBtn, function() state.activeTab = "Quality";     refreshTabs() end)
-
--- سحب الأيقونة وتبديل القائمة بشكل موثوق (موبايل + كمبيوتر)
-local dragging = false
-local dragStart = Vector2.zero
-local startPos = UDim2.fromOffset(16, 140)
-local moved = false
-local lastToggleClock = 0
-
-local function toggleMenu()
-	if scriptUnloaded then return end
-	local now = os.clock()
-	if now - lastToggleClock < 0.18 then return end
-	lastToggleClock = now
-
-	mainFrame.Visible = not mainFrame.Visible
-	if mainFrame.Visible then
-		confirmFrame.Visible = false
-		refreshTabs()
-		positionMainNearIcon()
-	end
-end
-
+-- سحب الأيقونة وتبديل القائمة
+local dragging, moved, dragStart, startPos, lastToggle = false, false, Vector2.zero, zezButton.Position, 0
 zezButton.InputBegan:Connect(function(input)
-	if scriptUnloaded then return end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging = true
-		moved = false
+	if not scriptUnloaded and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+		dragging, moved = true, false
 		dragStart = Vector2.new(input.Position.X, input.Position.Y)
 		startPos = zezButton.Position
 	end
 end)
-
 trackConn(UserInputService.InputChanged:Connect(function(input)
 	if scriptUnloaded or not dragging then return end
 	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-		local cur = Vector2.new(input.Position.X, input.Position.Y)
-		local d = cur - dragStart
-		if d.Magnitude > 10 then
-			moved = true
-		end
+		local d = Vector2.new(input.Position.X, input.Position.Y) - dragStart
+		if d.Magnitude > 10 then moved = true end
 		local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
-		local nx = math.clamp(startPos.X.Offset + d.X, 8, math.max(8, vp.X - ICON_SIZE - 8))
-		local ny = math.clamp(startPos.Y.Offset + d.Y, 8, math.max(8, vp.Y - ICON_SIZE - 8))
-		zezButton.Position = UDim2.fromOffset(nx, ny)
+		zezButton.Position = UDim2.fromOffset(
+			math.clamp(startPos.X.Offset + d.X, 8, math.max(8, vp.X - ICON_SIZE - 8)),
+			math.clamp(startPos.Y.Offset + d.Y, 8, math.max(8, vp.Y - ICON_SIZE - 8))
+		)
 		positionMainNearIcon()
 	end
 end))
-
 trackConn(UserInputService.InputEnded:Connect(function(input)
-	if not dragging then return end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 		local wasTap = not moved
 		dragging = false
-		if wasTap then
-			toggleMenu()
+		if wasTap and os.clock() - lastToggle > 0.18 then
+			lastToggle = os.clock()
+			mainFrame.Visible = not mainFrame.Visible
+			if mainFrame.Visible then confirmFrame.Visible = false; refreshTabs(); positionMainNearIcon() end
 		end
 	end
 end))
-
-bindClick(waterBtn, function()
-	state.walkOnWater = not state.walkOnWater
-	styleToggle(waterBtn, state.walkOnWater, "Walk on Water: ON", "Walk on Water: OFF")
-end)
-bindClick(boatBtn, function()
-	state.boatSpeedEnabled = not state.boatSpeedEnabled
-	styleToggle(boatBtn, state.boatSpeedEnabled, "Boat Speed: ON", "Boat Speed: OFF")
-end)
-bindClick(fastAttackBtn, function()
-	state.fastAttack = not state.fastAttack
-	styleToggle(fastAttackBtn, state.fastAttack, "Fast Attack: ON", "Fast Attack: OFF")
-end)
-bindClick(multiBtn, function()
-	state.multiTarget = not state.multiTarget
-	styleToggle(multiBtn, state.multiTarget, "Multi-Target All: ON", "Multi-Target All: OFF")
-end)
-bindClick(proxBtn, function()
-	state.autoProximity = not state.autoProximity
-	styleToggle(proxBtn, state.autoProximity, "Auto on Proximity: ON", "Auto on Proximity: OFF")
-end)
-bindClick(faceBtn, function()
-	state.autoFace = not state.autoFace
-	styleToggle(faceBtn, state.autoFace, "Auto-Face NPC: ON", "Auto-Face NPC: OFF")
-end)
-bindClick(silentBtn, function()
-	state.silentAim = not state.silentAim
-	styleToggle(silentBtn, state.silentAim, "Silent (360): ON", "Silent (360): OFF")
-end)
-bindClick(camAimBtn, function()
-	state.camAimbot = not state.camAimbot
-	styleToggle(camAimBtn, state.camAimbot, "Cam Lock: ON", "Cam Lock: OFF")
-end)
-bindClick(pvpTeamBtn, function()
-	state.pvpTeamCheck = not state.pvpTeamCheck
-	styleToggle(pvpTeamBtn, state.pvpTeamCheck, "Team Check: ON", "Team Check: OFF")
-end)
-bindClick(pvpPartBtn, function()
-	state.pvpTargetPart = (state.pvpTargetPart == "Head") and "HumanoidRootPart" or "Head"
-	pvpPartBtn.Text = "Target: " .. (state.pvpTargetPart == "Head" and "Head" or "Body")
-end)
 
 -- منصة الماء
 local waterPlatform = Instance.new("Part")
@@ -631,98 +485,167 @@ waterPlatform.CanCollide = false
 waterPlatform.Transparency = 1
 waterPlatform.Parent = Workspace
 
-local function updateWater(root)
-	if scriptUnloaded or not state.walkOnWater or not root then
-		waterPlatform.CanCollide = false
-		return
+local function getClosestPvpTarget(myRoot)
+	local best, bestDist = nil, state.pvpMaxDist
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local char = plr ~= player and plr.Character
+		if char and (not state.pvpTeamCheck or plr.Team ~= player.Team) then
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			local part = char:FindFirstChild(state.pvpTargetPart) or char:FindFirstChild("HumanoidRootPart")
+			if hum and hum.Health > 0 and part then
+				local d = (myRoot.Position - part.Position).Magnitude
+				if d < bestDist then bestDist, best = d, part end
+			end
+		end
 	end
-	local waterY = 0
-	local waterPart = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Water")
-	if waterPart and waterPart:IsA("BasePart") then
-		waterY = waterPart.Position.Y + (waterPart.Size.Y * 0.5)
+	return best
+end
+
+trackConn(RunService.RenderStepped:Connect(function(dt)
+	if scriptUnloaded then return end
+	camera = Workspace.CurrentCamera
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local now = os.clock()
+	if root and now - lastPvpScan >= 0.12 then
+		lastPvpScan = now
+		currentPvpTarget = getClosestPvpTarget(root)
 	end
-	if root.Position.Y <= waterY + 6 then
-		waterPlatform.CanCollide = true
-		waterPlatform.Position = Vector3.new(root.Position.X, waterY - 0.5, root.Position.Z)
+	if state.camAimbot and camera and currentPvpTarget and currentPvpTarget.Parent then
+		local cf = CFrame.new(camera.CFrame.Position, currentPvpTarget.Position)
+		camera.CFrame = camera.CFrame:Lerp(cf, math.clamp(state.pvpSmoothness * dt * 60, 0, 1))
+	end
+end))
+
+if hookmetamethod and getnamecallmethod then
+	local oldNamecall
+	oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+		local method = getnamecallmethod()
+		if not scriptUnloaded and state.silentAim and currentPvpTarget and currentPvpTarget.Parent and (method == "FireServer" or method == "InvokeServer") then
+			local n = self.Name
+			if not (string.find(n, "Analytics", 1, true) or string.find(n, "Ping", 1, true) or string.find(n, "Telemetry", 1, true) or n == "Location") then
+				local args = { ... }
+				local cam = Workspace.CurrentCamera
+				local mod = false
+				local tPos = currentPvpTarget.Position
+				for i = 1, #args do
+					local v, t = args[i], typeof(args[i])
+					if t == "CFrame" then args[i] = CFrame.new(v.Position, tPos); mod = true
+					elseif t == "Vector3" then
+						if cam and v.Magnitude > 0.5 and v.Magnitude < 1.5 then args[i] = (tPos - cam.CFrame.Position).Unit; mod = true
+						elseif v.Magnitude > 5 then args[i] = tPos; mod = true end
+					end
+				end
+				if mod then return oldNamecall(self, table.unpack(args)) end
+			end
+		end
+		return oldNamecall(self, ...)
+	end)
+end
+
+local attackPartsCache = {}
+trackConn(RunService.Heartbeat:Connect(function()
+	if scriptUnloaded then return end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not root or not hum or hum.Health <= 0 then return end
+
+	-- ماء
+	if state.walkOnWater then
+		local waterPart = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Water")
+		local waterY = (waterPart and waterPart:IsA("BasePart")) and (waterPart.Position.Y + waterPart.Size.Y * 0.5) or 0
+		if root.Position.Y <= waterY + 6 then
+			waterPlatform.CanCollide = true
+			waterPlatform.Position = Vector3.new(root.Position.X, waterY - 0.5, root.Position.Z)
+		else
+			waterPlatform.CanCollide = false
+		end
 	else
 		waterPlatform.CanCollide = false
 	end
-end
 
--- القارب والسرعة
-local function findBoat(character)
-	local hum = character and character:FindFirstChildOfClass("Humanoid")
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local seat = hum and hum.SeatPart
-	if seat and (seat:IsA("VehicleSeat") or seat:IsA("Seat")) then
-		return seat, seat:FindFirstAncestorOfClass("Model")
-	end
-	if not root then return nil, nil end
-	local boatsFolder = Workspace:FindFirstChild("Boats")
-	if boatsFolder then
-		for _, m in ipairs(boatsFolder:GetChildren()) do
-			local s = m:FindFirstChildWhichIsA("VehicleSeat", true) or m:FindFirstChildWhichIsA("Seat", true)
-			local p = m.PrimaryPart or s
-			if s and p and (p.Position - root.Position).Magnitude <= 30 then
-				return s, m
+	-- قارب (مخفف)
+	if state.boatSpeedEnabled then
+		local seat = hum.SeatPart
+		if not seat or not seat.Parent then
+			local now = os.clock()
+			if now - lastBoatScan >= 0.5 then
+				lastBoatScan = now
+				cachedBoatSeat, cachedBoatModel = nil, nil
+				local boats = Workspace:FindFirstChild("Boats")
+				if boats then
+					for _, m in ipairs(boats:GetChildren()) do
+						local s = m:FindFirstChildWhichIsA("VehicleSeat", true) or m:FindFirstChildWhichIsA("Seat", true)
+						local p = m.PrimaryPart or s
+						if s and p and (p.Position - root.Position).Magnitude <= 30 then
+							cachedBoatSeat, cachedBoatModel = s, m; break
+						end
+					end
+				end
+			end
+			seat = cachedBoatSeat
+		end
+		if seat and seat:IsA("VehicleSeat") then
+			local cap = math.clamp(state.boatSpeed, 0, MAX_BOAT_SPEED)
+			seat.MaxSpeed = cap
+			local thr = (seat.ThrottleFloat ~= 0 and seat.ThrottleFloat) or seat.Throttle
+			if math.abs(thr) > 0.05 then
+				local look = seat.CFrame.LookVector
+				local dir = Vector3.new(look.X, 0, look.Z)
+				if dir.Magnitude > 0.001 then
+					dir = dir.Unit * thr
+					seat.AssemblyLinearVelocity = Vector3.new(dir.X * cap, seat.AssemblyLinearVelocity.Y, dir.Z * cap)
+				end
 			end
 		end
 	end
-	return nil, nil
-end
 
-local function updateBoat(character)
-	if scriptUnloaded or not state.boatSpeedEnabled then return end
-	local seat, boat = findBoat(character)
-	if not seat then return end
+	-- هجوم
+	local tool = char:FindFirstChildOfClass("Tool")
+	if not tool or not (state.fastAttack or state.autoProximity) then return end
+	local now = os.clock()
+	if now - lastAttack < state.attackDelay then return end
 
-	local cap = math.clamp(state.boatSpeed, 0, MAX_BOAT_SPEED)
-	if seat:IsA("VehicleSeat") then
-		seat.MaxSpeed = cap
-		local thr = (seat.ThrottleFloat ~= 0 and seat.ThrottleFloat) or seat.Throttle
-		if math.abs(thr) > 0.05 then
-			local look = seat.CFrame.LookVector
-			local dir = Vector3.new(look.X, 0, look.Z)
-			if dir.Magnitude > 0.001 then
-				dir = dir.Unit * thr
-				seat.AssemblyLinearVelocity = Vector3.new(dir.X * cap, seat.AssemblyLinearVelocity.Y, dir.Z * cap)
-			end
-		end
-	end
-	if boat then
-		for _, d in ipairs(boat:GetDescendants()) do
-			if d:IsA("BodyVelocity") then
-				d.MaxForce = Vector3.new(1e5, 0, 1e5)
-			end
-		end
-	end
-end
-
--- الهجوم
-local function getTargets(origin)
-	local out = {}
 	local enemies = Workspace:FindFirstChild("Enemies")
-	if not enemies then return out end
+	if not enemies then return end
+	local targets = {}
 	for _, m in ipairs(enemies:GetChildren()) do
-		local hum = m:FindFirstChildOfClass("Humanoid")
+		local eHum = m:FindFirstChildOfClass("Humanoid")
 		local hrp = m:FindFirstChild("HumanoidRootPart")
-		if hum and hrp and hum.Health > 0 then
-			local d = (hrp.Position - origin).Magnitude
-			if d <= state.attackRange then
-				table.insert(out, {model = m, part = hrp, dist = d})
+		if eHum and hrp and eHum.Health > 0 then
+			local d = (hrp.Position - root.Position).Magnitude
+			if d <= state.attackRange then targets[#targets + 1] = { m, hrp, d } end
+		end
+	end
+	if #targets == 0 then return end
+	lastAttack = now
+	table.sort(targets, function(a, b) return a[3] < b[3] end)
+	targetIndex = (targetIndex % math.min(#targets, state.maxTargets)) + 1
+	local focus = state.multiTarget and targets[targetIndex] or targets[1]
+
+	if state.autoFace and focus then
+		root.CFrame = CFrame.lookAt(root.Position, Vector3.new(focus[2].Position.X, root.Position.Y, focus[2].Position.Z))
+	end
+
+	local net = ReplicatedStorage:FindFirstChild("Modules")
+	net = net and net:FindFirstChild("Net")
+	if net then
+		local regAtk = net:FindFirstChild("RE/RegisterAttack")
+		local regHit = net:FindFirstChild("RE/RegisterHit")
+		if regAtk then pcall(function() regAtk:FireServer(0) end) end
+		if regHit then
+			table.clear(attackPartsCache)
+			local limit = math.min(#targets, state.maxTargets)
+			for i = 1, limit do attackPartsCache[i] = { targets[i][1], targets[i][2] } end
+			if state.multiTarget then
+				for i = 1, limit do pcall(function() regHit:FireServer(targets[i][2], attackPartsCache) end) end
+			else
+				pcall(function() regHit:FireServer(focus[2], { { focus[1], focus[2] } }) end)
 			end
 		end
 	end
-	table.sort(out, function(a, b) return a.dist < b.dist end)
-	if #out > state.maxTargets then
-		local t = {}
-		for i = 1, state.maxTargets do t[i] = out[i] end
-		return t
-	end
-	return out
-end
 
-local function clickTool(tool)
 	if not UserInputService.TouchEnabled then
 		if type(mouse1click) == "function" then pcall(mouse1click) end
 		if vim then
@@ -733,197 +656,20 @@ local function clickTool(tool)
 			end)
 		end
 	end
-	if tool then pcall(function() tool:Activate() end) end
-end
-
-local function doAttack(targets, tool)
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if not root or #targets == 0 then return end
-
-	targetIndex = (targetIndex % #targets) + 1
-	local focus = state.multiTarget and targets[targetIndex] or targets[1]
-
-	if state.autoFace and focus and focus.part then
-		local look = Vector3.new(focus.part.Position.X, root.Position.Y, focus.part.Position.Z)
-		root.CFrame = CFrame.lookAt(root.Position, look)
-	end
-
-	local net = ReplicatedStorage:FindFirstChild("Modules")
-	net = net and net:FindFirstChild("Net")
-	if net then
-		local regAtk = net:FindFirstChild("RE/RegisterAttack")
-		local regHit = net:FindFirstChild("RE/RegisterHit")
-		if regAtk then pcall(function() regAtk:FireServer(0) end) end
-		if regHit then
-			local parts = {}
-			for _, e in ipairs(targets) do table.insert(parts, {e.model, e.part}) end
-			if state.multiTarget then
-				for _, e in ipairs(targets) do
-					pcall(function() regHit:FireServer(e.part, parts) end)
-				end
-			else
-				pcall(function() regHit:FireServer(focus.part, {{focus.model, focus.part}}) end)
-			end
-		end
-	end
-
-	clickTool(tool)
-end
-
-local function getClosestPvpTarget()
-	local myChar = player.Character
-	local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
-	if not myRoot then return nil end
-
-	local closestPart = nil
-	local shortestDist = state.pvpMaxDist
-
-	for _, plr in ipairs(Players:GetPlayers()) do
-		if plr ~= player and plr.Character then
-			if state.pvpTeamCheck and plr.Team == player.Team then
-				continue
-			end
-			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-			local part = plr.Character:FindFirstChild(state.pvpTargetPart)
-				or plr.Character:FindFirstChild("HumanoidRootPart")
-			if hum and hum.Health > 0 and part then
-				local dist = (myRoot.Position - part.Position).Magnitude
-				if dist < shortestDist then
-					shortestDist = dist
-					closestPart = part
-				end
-			end
-		end
-	end
-
-	return closestPart
-end
-
-trackConn(RunService.RenderStepped:Connect(function(dt)
-	if scriptUnloaded then return end
-	camera = Workspace.CurrentCamera
-	currentPvpTarget = getClosestPvpTarget()
-
-	if state.camAimbot and camera and currentPvpTarget and currentPvpTarget.Parent then
-		local targetCF = CFrame.new(camera.CFrame.Position, currentPvpTarget.Position)
-		local alpha = math.clamp(state.pvpSmoothness * (dt * 60), 0, 1)
-		camera.CFrame = camera.CFrame:Lerp(targetCF, alpha)
-	end
-end))
-
-do
-	local function isNoise(self)
-		local n = self.Name
-		return string.find(n, "Analytics", 1, true)
-			or string.find(n, "HumanoidActivity", 1, true)
-			or string.find(n, "Ping", 1, true)
-			or string.find(n, "Telemetry", 1, true)
-			or n == "Location"
-	end
-
-	if hookmetamethod and getnamecallmethod then
-		local oldNamecall
-		oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
-			local method = getnamecallmethod()
-
-			if not scriptUnloaded and state.silentAim and currentPvpTarget and currentPvpTarget.Parent then
-				local targetPos = currentPvpTarget.Position
-
-				if (method == "FireServer" or method == "InvokeServer") and not isNoise(self) then
-					local args = { ... }
-					local cam = Workspace.CurrentCamera
-					local modified = false
-
-					for i = 1, #args do
-						local v = args[i]
-						local t = typeof(v)
-						if t == "CFrame" then
-							args[i] = CFrame.new(v.Position, targetPos)
-							modified = true
-						elseif t == "Vector3" then
-							if cam and v.Magnitude > 0.5 and v.Magnitude < 1.5 then
-								args[i] = (targetPos - cam.CFrame.Position).Unit
-								modified = true
-							elseif v.Magnitude > 5 then
-								args[i] = targetPos
-								modified = true
-							end
-						end
-					end
-
-					if modified then
-						return oldNamecall(self, table.unpack(args))
-					end
-				end
-			end
-
-			return oldNamecall(self, ...)
-		end)
-	end
-end
-
-trackConn(RunService.Heartbeat:Connect(function()
-	if scriptUnloaded then return end
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not char or not root or not hum or hum.Health <= 0 then return end
-
-	pcall(updateWater, root)
-	pcall(updateBoat, char)
-
-	local tool = char:FindFirstChildOfClass("Tool")
-	if not tool then return end
-
-	local targets = getTargets(root.Position)
-	if not ((state.fastAttack or state.autoProximity) and #targets > 0) then return end
-
-	local now = os.clock()
-	if now - lastAttack >= state.attackDelay then
-		lastAttack = now
-		pcall(doAttack, targets, tool)
-	end
+	pcall(function() tool:Activate() end)
 end))
 
 local function unloadScript()
 	if scriptUnloaded then return end
 	scriptUnloaded = true
-
-	state.fastAttack = false
-	state.autoProximity = false
-	state.multiTarget = false
-	state.autoFace = false
-	state.walkOnWater = false
-	state.boatSpeedEnabled = false
-	state.silentAim = false
-	state.camAimbot = false
-	slidingSpeed = false
-	dragging = false
-	currentPvpTarget = nil
-
-	for _, conn in ipairs(connections) do
-		pcall(function() conn:Disconnect() end)
-	end
+	for k in pairs(state) do if type(state[k]) == "boolean" then state[k] = false end end
+	slidingSpeed, dragging, currentPvpTarget = false, false, nil
+	for _, c in ipairs(connections) do pcall(function() c:Disconnect() end) end
 	table.clear(connections)
-
-	cleanupOldGui()
-	pcall(function()
-		if waterPlatform then waterPlatform:Destroy() end
-	end)
-	pcall(function()
-		if screenGui then screenGui:Destroy() end
-	end)
+	pcall(function() waterPlatform:Destroy() end)
+	pcall(function() screenGui:Destroy() end)
 end
 
-bindClick(unloadBtn, function()
-	confirmFrame.Visible = true
-	setPagesVisible(false)
-end)
-
+bindClick(unloadBtn, function() confirmFrame.Visible = true; refreshTabs() end)
 bindClick(yasBtn, unloadScript)
-
-bindClick(noBtn, function()
-	confirmFrame.Visible = false
-	refreshTabs()
-end)
+bindClick(noBtn, function() confirmFrame.Visible = false; refreshTabs() end)
