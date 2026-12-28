@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 600 + THE SEA + FAST ATTACK + PVP + QUALITY)
+-- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 600 + THE SEA + FAST ATTACK + PVP + QUALITY + TOP-RIGHT X UNLOAD)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +16,13 @@ pcall(function()
 end)
 
 local MAX_BOAT_SPEED = 600
+local scriptUnloaded = false
+local connections = {}
+
+local function trackConn(conn)
+    table.insert(connections, conn)
+    return conn
+end
 
 local state = {
     fastAttack = false,
@@ -77,7 +84,7 @@ end
 local zezButton = Instance.new("TextButton")
 zezButton.Name = "ZezIcon"
 zezButton.Size = UDim2.new(0, 68, 0, 68)
-zezButton.Position = UDim2.new(0, 20, 0.5, -165)
+zezButton.Position = UDim2.new(0, 20, 0.5, -170)
 zezButton.BackgroundColor3 = Color3.fromRGB(28, 6, 10)
 zezButton.Text = "ZEZ"
 zezButton.Font = Enum.Font.FredokaOne
@@ -93,8 +100,8 @@ stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
 local zezGrad = Instance.new("UIGradient")
 zezGrad.Color = ColorSequence.new{
     ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 95)),
-    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(235, 18, 36) and Color3.fromRGB(235, 18, 36)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14))
+    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(235, 18, 36)),
+    ColorSequenceKeypoint.new(1, ColorSequenceKeypoint.new(120, 0, 14))
 }
 zezGrad.Rotation = 90
 zezGrad.Parent = zezButton
@@ -102,8 +109,8 @@ zezGrad.Parent = zezButton
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 320, 0, 340)
-mainFrame.Position = UDim2.new(0, 100, 0.5, -170)
+mainFrame.Size = UDim2.new(0, 320, 0, 344)
+mainFrame.Position = UDim2.new(0, 100, 0.5, -172)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
@@ -111,11 +118,26 @@ mainFrame.Parent = screenGui
 round(mainFrame, 10)
 stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
+-- علامة X في أعلى يمين القائمة لإزالة السكربت وإغلاق جميع مميزاته
+local unloadBtn = Instance.new("TextButton")
+unloadBtn.Name = "UnloadScriptBtn"
+unloadBtn.Size = UDim2.new(0, 26, 0, 26)
+unloadBtn.Position = UDim2.new(1, -34, 0, 8)
+unloadBtn.BackgroundColor3 = Color3.fromRGB(68, 14, 20)
+unloadBtn.TextColor3 = Color3.fromRGB(255, 110, 120)
+unloadBtn.Font = Enum.Font.GothamBold
+unloadBtn.TextSize = 14
+unloadBtn.Text = "✕"
+unloadBtn.BorderSizePixel = 0
+unloadBtn.Parent = mainFrame
+round(unloadBtn, 7)
+stroke(unloadBtn, Color3.fromRGB(165, 36, 52), 1)
+
 -- 4 تبويبات: THE SEA / FAST ATTACK / PVP / Quality
 local function makeTab(text, xScale, xOff, wScale, wOff)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(wScale, wOff, 0, 32)
-    b.Position = UDim2.new(xScale, xOff, 0, 10)
+    b.Size = UDim2.new(wScale, wOff, 0, 30)
+    b.Position = UDim2.new(xScale, xOff, 0, 40)
     b.Font = Enum.Font.GothamBold
     b.TextSize = 10
     b.Text = text
@@ -131,26 +153,26 @@ local pvpTabBtn     = makeTab("PVP",         0.50, -2, 0.25, -6)
 local qualityTabBtn = makeTab("Quality",     0.75, -6, 0.25, -2)
 
 local seaPage = Instance.new("Frame")
-seaPage.Size = UDim2.new(1, -24, 1, -54)
-seaPage.Position = UDim2.new(0, 12, 0, 48)
+seaPage.Size = UDim2.new(1, -24, 1, -82)
+seaPage.Position = UDim2.new(0, 12, 0, 76)
 seaPage.BackgroundTransparency = 1
 seaPage.Parent = mainFrame
 
 local attackPage = Instance.new("Frame")
-attackPage.Size = UDim2.new(1, -24, 1, -54)
-attackPage.Position = UDim2.new(0, 12, 0, 48)
+attackPage.Size = UDim2.new(1, -24, 1, -82)
+attackPage.Position = UDim2.new(0, 12, 0, 76)
 attackPage.BackgroundTransparency = 1
 attackPage.Parent = mainFrame
 
 local pvpPage = Instance.new("Frame")
-pvpPage.Size = UDim2.new(1, -24, 1, -54)
-pvpPage.Position = UDim2.new(0, 12, 0, 48)
+pvpPage.Size = UDim2.new(1, -24, 1, -82)
+pvpPage.Position = UDim2.new(0, 12, 0, 76)
 pvpPage.BackgroundTransparency = 1
 pvpPage.Parent = mainFrame
 
 local qualityPage = Instance.new("Frame")
-qualityPage.Size = UDim2.new(1, -24, 1, -54)
-qualityPage.Position = UDim2.new(0, 12, 0, 48)
+qualityPage.Size = UDim2.new(1, -24, 1, -82)
+qualityPage.Position = UDim2.new(0, 12, 0, 76)
 qualityPage.BackgroundTransparency = 1
 qualityPage.Parent = mainFrame
 
@@ -285,17 +307,18 @@ sliderHitbox.InputBegan:Connect(function(input)
     end
 end)
 
-UserInputService.InputChanged:Connect(function(input)
+trackConn(UserInputService.InputChanged:Connect(function(input)
+    if scriptUnloaded then return end
     if slidingSpeed and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
         updateSliderFromX(input.Position.X)
     end
-end)
+end))
 
-UserInputService.InputEnded:Connect(function(input)
+trackConn(UserInputService.InputEnded:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         slidingSpeed = false
     end
-end)
+end))
 
 local waterBtn = makeToggle(seaPage, "Walk on Water: OFF", 98, 44, 13, false)
 local boatBtn  = makeToggle(seaPage, "Boat Speed: OFF", 154, 44, 13, false)
@@ -444,14 +467,15 @@ zezButton.InputChanged:Connect(function(input)
         dragInput = input
     end
 end)
-UserInputService.InputChanged:Connect(function(input)
+trackConn(UserInputService.InputChanged:Connect(function(input)
+    if scriptUnloaded then return end
     if input == dragInput and dragging then
         local d = input.Position - dragStart
         if d.Magnitude > 6 then moved = true end
         zezButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
         mainFrame.Position = UDim2.new(zezButton.Position.X.Scale, zezButton.Position.X.Offset + 80, zezButton.Position.Y.Scale, zezButton.Position.Y.Offset)
     end
-end)
+end))
 zezButton.MouseButton1Click:Connect(function()
     if not moved then mainFrame.Visible = not mainFrame.Visible end
 end)
@@ -508,7 +532,7 @@ waterPlatform.Transparency = 1
 waterPlatform.Parent = Workspace
 
 local function updateWater(root)
-    if not state.walkOnWater or not root then
+    if scriptUnloaded or not state.walkOnWater or not root then
         waterPlatform.CanCollide = false
         return
     end
@@ -548,7 +572,7 @@ local function findBoat(character)
 end
 
 local function updateBoat(character)
-    if not state.boatSpeedEnabled then return end
+    if scriptUnloaded or not state.boatSpeedEnabled then return end
     local seat, boat = findBoat(character)
     if not seat then return end
 
@@ -677,7 +701,8 @@ local function getClosestPvpTarget()
     return closestPart
 end
 
-RunService.RenderStepped:Connect(function(dt)
+trackConn(RunService.RenderStepped:Connect(function(dt)
+    if scriptUnloaded then return end
     camera = Workspace.CurrentCamera
     currentPvpTarget = getClosestPvpTarget()
 
@@ -686,7 +711,7 @@ RunService.RenderStepped:Connect(function(dt)
         local alpha = math.clamp(state.pvpSmoothness * (dt * 60), 0, 1)
         camera.CFrame = camera.CFrame:Lerp(targetCF, alpha)
     end
-end)
+end))
 
 -- توجيه الرمي للهدف في PVP حتى لو وراك (يعتمد على دعم hookmetamethod في المُنفِّذ)
 do
@@ -704,7 +729,7 @@ do
         oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
             local method = getnamecallmethod()
 
-            if state.silentAim and currentPvpTarget and currentPvpTarget.Parent then
+            if not scriptUnloaded and state.silentAim and currentPvpTarget and currentPvpTarget.Parent then
                 local targetPos = currentPvpTarget.Position
 
                 if (method == "FireServer" or method == "InvokeServer") and not isNoise(self) then
@@ -740,7 +765,8 @@ do
     end
 end
 
-RunService.Heartbeat:Connect(function()
+trackConn(RunService.Heartbeat:Connect(function()
+    if scriptUnloaded then return end
     local char = player.Character
     local root = char and char:FindFirstChild("HumanoidRootPart")
     local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -760,4 +786,38 @@ RunService.Heartbeat:Connect(function()
         lastAttack = now
         pcall(doAttack, targets, tool)
     end
-end)
+end))
+
+local function unloadScript()
+    if scriptUnloaded then return end
+    scriptUnloaded = true
+
+    -- إغلاق كل الميزات
+    state.fastAttack = false
+    state.autoProximity = false
+    state.multiTarget = false
+    state.autoFace = false
+    state.walkOnWater = false
+    state.boatSpeedEnabled = false
+    state.silentAim = false
+    state.camAimbot = false
+    slidingSpeed = false
+    dragging = false
+    currentPvpTarget = nil
+
+    -- فصل جميع الاتصالات
+    for _, conn in ipairs(connections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    table.clear(connections)
+
+    -- إزالة منصة الماء وحذف الواجهة
+    pcall(function()
+        if waterPlatform then waterPlatform:Destroy() end
+    end)
+    pcall(function()
+        if screenGui then screenGui:Destroy() end
+    end)
+end
+
+unloadBtn.MouseButton1Click:Connect(unloadScript)
