@@ -1,4 +1,4 @@
--- Blox Fruits Fast Attack UI (KING Toggle + Sword/Melee Auto Proximity)
+-- Blox Fruits Fast Attack UI (KING Toggle + Multi-Target Range + Mobile Safe)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,10 +17,13 @@ end)
 -- إعدادات الحالة
 local fastAttackEnabled = false
 local autoProximityEnabled = true
-local autoFaceEnabled = true
+local multiTargetEnabled = true
+local autoFaceEnabled = false
 local attackDelay = 0.06
 local attackRange = 75
+local maxTargetsPerTick = 12
 local lastAttack = 0
+local targetIndex = 0
 
 -- حذف واجهة سابقة إن وجدت
 local existingGui = playerGui:FindFirstChild("KingFastAttackGui")
@@ -51,7 +54,7 @@ end
 local kingButton = Instance.new("TextButton")
 kingButton.Name = "KingToggle"
 kingButton.Size = UDim2.new(0, 95, 0, 38)
-kingButton.Position = UDim2.new(0, 20, 0.5, -135)
+kingButton.Position = UDim2.new(0, 20, 0.5, -155)
 kingButton.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 kingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 kingButton.Font = Enum.Font.GothamBold
@@ -65,8 +68,8 @@ addStroke(kingButton, Color3.fromRGB(70, 70, 70), 1.2)
 -- القائمة السوداء
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 255, 0, 265)
-mainFrame.Position = UDim2.new(0, 125, 0.5, -135)
+mainFrame.Size = UDim2.new(0, 255, 0, 305)
+mainFrame.Position = UDim2.new(0, 125, 0.5, -155)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
@@ -85,41 +88,33 @@ titleLabel.TextSize = 14
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.Parent = mainFrame
 
-local fastAttackBtn = Instance.new("TextButton")
+local function makeToggleBtn(text, yPos, active)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -24, 0, 34)
+    b.Position = UDim2.new(0, 12, 0, yPos)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 12
+    b.Text = text
+    b.BorderSizePixel = 0
+    b.Parent = mainFrame
+    addCorner(b, 8)
+    if active then
+        b.BackgroundColor3 = Color3.fromRGB(20, 42, 28)
+        b.TextColor3 = Color3.fromRGB(90, 255, 140)
+    else
+        b.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+        b.TextColor3 = Color3.fromRGB(255, 90, 90)
+    end
+    return b
+end
+
+local fastAttackBtn = makeToggleBtn("Fast Attack: OFF", 42, false)
 fastAttackBtn.Size = UDim2.new(1, -24, 0, 38)
-fastAttackBtn.Position = UDim2.new(0, 12, 0, 42)
-fastAttackBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
-fastAttackBtn.TextColor3 = Color3.fromRGB(255, 90, 90)
-fastAttackBtn.Font = Enum.Font.GothamBold
 fastAttackBtn.TextSize = 14
-fastAttackBtn.Text = "Fast Attack: OFF"
-fastAttackBtn.BorderSizePixel = 0
-fastAttackBtn.Parent = mainFrame
-addCorner(fastAttackBtn, 8)
 
-local proxBtn = Instance.new("TextButton")
-proxBtn.Size = UDim2.new(1, -24, 0, 32)
-proxBtn.Position = UDim2.new(0, 12, 0, 86)
-proxBtn.BackgroundColor3 = Color3.fromRGB(20, 42, 28)
-proxBtn.TextColor3 = Color3.fromRGB(90, 255, 140)
-proxBtn.Font = Enum.Font.GothamBold
-proxBtn.TextSize = 12
-proxBtn.Text = "Auto on Proximity: ON"
-proxBtn.BorderSizePixel = 0
-proxBtn.Parent = mainFrame
-addCorner(proxBtn, 8)
-
-local faceBtn = Instance.new("TextButton")
-faceBtn.Size = UDim2.new(1, -24, 0, 32)
-faceBtn.Position = UDim2.new(0, 12, 0, 124)
-faceBtn.BackgroundColor3 = Color3.fromRGB(20, 42, 28)
-faceBtn.TextColor3 = Color3.fromRGB(90, 255, 140)
-faceBtn.Font = Enum.Font.GothamBold
-faceBtn.TextSize = 12
-faceBtn.Text = "Auto-Face NPC: ON"
-faceBtn.BorderSizePixel = 0
-faceBtn.Parent = mainFrame
-addCorner(faceBtn, 8)
+local multiBtn = makeToggleBtn("Multi-Target All: ON", 86, true)
+local proxBtn  = makeToggleBtn("Auto on Proximity: ON", 126, true)
+local faceBtn  = makeToggleBtn("Auto-Face NPC: OFF", 166, false)
 
 local function makeControlRow(labelText, yPos, minusCallback, plusCallback)
     local lbl = Instance.new("TextLabel")
@@ -158,7 +153,7 @@ end
 local speedLabel
 speedLabel = makeControlRow(
     string.format("Delay: %.2fs", attackDelay),
-    168,
+    210,
     function()
         attackDelay = math.max(0.02, tonumber(string.format("%.2f", attackDelay - 0.02)))
         speedLabel.Text = string.format("Delay: %.2fs", attackDelay)
@@ -172,7 +167,7 @@ speedLabel = makeControlRow(
 local rangeLabel
 rangeLabel = makeControlRow(
     string.format("Range: %d", attackRange),
-    212,
+    254,
     function()
         attackRange = math.max(10, attackRange - 10)
         rangeLabel.Text = string.format("Range: %d", attackRange)
@@ -239,6 +234,11 @@ fastAttackBtn.MouseButton1Click:Connect(function()
     setToggleStyle(fastAttackBtn, fastAttackEnabled, "Fast Attack: ON", "Fast Attack: OFF")
 end)
 
+multiBtn.MouseButton1Click:Connect(function()
+    multiTargetEnabled = not multiTargetEnabled
+    setToggleStyle(multiBtn, multiTargetEnabled, "Multi-Target All: ON", "Multi-Target All: OFF")
+end)
+
 proxBtn.MouseButton1Click:Connect(function()
     autoProximityEnabled = not autoProximityEnabled
     setToggleStyle(proxBtn, autoProximityEnabled, "Auto on Proximity: ON", "Auto on Proximity: OFF")
@@ -249,29 +249,12 @@ faceBtn.MouseButton1Click:Connect(function()
     setToggleStyle(faceBtn, autoFaceEnabled, "Auto-Face NPC: ON", "Auto-Face NPC: OFF")
 end)
 
--- التحقق من أن الأداة الحالية سيف أو أسلوب قتال
 local function getEquippedCombatTool(character)
-    local tool = character and character:FindFirstChildOfClass("Tool")
-    if not tool then return nil end
-
-    local toolTip = tostring(tool.ToolTip or ""):lower()
-    if toolTip == "sword" or toolTip == "melee" or toolTip == "fighting style" then
-        return tool
-    end
-
-    -- احتياط: استبعاد الفواكه/الأدوات غير القتالية الواضحة إذا لم يكن ToolTip محدداً
-    if tool:FindFirstChild("Handle") or tool:FindFirstChild("LeftClickRemote") then
-        return tool
-    end
-
-    return tool
+    return character and character:FindFirstChildOfClass("Tool")
 end
 
 local function getTargetsInRange(originPos)
     local targets = {}
-    local closestHRP = nil
-    local closestDist = math.huge
-
     local enemiesFolder = Workspace:FindFirstChild("Enemies")
     if enemiesFolder then
         for _, model in ipairs(enemiesFolder:GetChildren()) do
@@ -280,31 +263,41 @@ local function getTargetsInRange(originPos)
             if humanoid and hrp and humanoid.Health > 0 then
                 local dist = (hrp.Position - originPos).Magnitude
                 if dist <= attackRange then
-                    table.insert(targets, {model = model, part = hrp})
-                    if dist < closestDist then
-                        closestDist = dist
-                        closestHRP = hrp
-                    end
+                    table.insert(targets, {model = model, part = hrp, dist = dist})
                 end
             end
         end
     end
 
-    return targets, closestHRP
+    table.sort(targets, function(a, b)
+        return a.dist < b.dist
+    end)
+
+    if #targets > maxTargetsPerTick then
+        local trimmed = {}
+        for i = 1, maxTargetsPerTick do
+            trimmed[i] = targets[i]
+        end
+        targets = trimmed
+    end
+
+    return targets
 end
 
 local function fireClick(tool)
-    if type(mouse1click) == "function" then
-        pcall(mouse1click)
-    end
+    if not UserInputService.TouchEnabled then
+        if type(mouse1click) == "function" then
+            pcall(mouse1click)
+        end
 
-    if vim then
-        pcall(function()
-            local vp = (camera and camera.ViewportSize) or Vector2.new(800, 600)
-            local x, y = vp.X * 0.5, vp.Y * 0.5
-            vim:SendMouseButtonEvent(x, y, 0, true, game, 1)
-            vim:SendMouseButtonEvent(x, y, 0, false, game, 1)
-        end)
+        if vim then
+            pcall(function()
+                local vp = (camera and camera.ViewportSize) or Vector2.new(800, 600)
+                local x, y = vp.X * 0.5, vp.Y * 0.5
+                vim:SendMouseButtonEvent(x, y, 0, true, game, 1)
+                vim:SendMouseButtonEvent(x, y, 0, false, game, 1)
+            end)
+        end
     end
 
     pcall(function()
@@ -314,13 +307,16 @@ local function fireClick(tool)
     end)
 end
 
-local function performAttack(targets, closestHRP, tool)
+local function performAttack(targets, tool)
     local character = player.Character
     local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not root then return end
+    if not root or #targets == 0 then return end
 
-    if autoFaceEnabled and closestHRP then
-        local lookPos = Vector3.new(closestHRP.Position.X, root.Position.Y, closestHRP.Position.Z)
+    targetIndex = (targetIndex % #targets) + 1
+    local focusTarget = multiTargetEnabled and targets[targetIndex] or targets[1]
+
+    if autoFaceEnabled and focusTarget and focusTarget.part then
+        local lookPos = Vector3.new(focusTarget.part.Position.X, root.Position.Y, focusTarget.part.Position.Z)
         root.CFrame = CFrame.lookAt(root.Position, lookPos)
     end
 
@@ -335,14 +331,23 @@ local function performAttack(targets, closestHRP, tool)
             end)
         end
 
-        if registerHit and closestHRP then
-            local hitParts = {}
-            for _, entry in ipairs(targets) do
-                table.insert(hitParts, {entry.model, entry.part})
+        if registerHit then
+            if multiTargetEnabled then
+                local hitParts = {}
+                for _, entry in ipairs(targets) do
+                    table.insert(hitParts, {entry.model, entry.part})
+                end
+                for _, entry in ipairs(targets) do
+                    pcall(function()
+                        registerHit:FireServer(entry.part, hitParts)
+                    end)
+                end
+            else
+                local hitParts = {{focusTarget.model, focusTarget.part}}
+                pcall(function()
+                    registerHit:FireServer(focusTarget.part, hitParts)
+                end)
             end
-            pcall(function()
-                registerHit:FireServer(closestHRP, hitParts)
-            end)
         end
     end
 
@@ -358,13 +363,13 @@ RunService.Heartbeat:Connect(function()
     local tool = getEquippedCombatTool(character)
     if not tool then return end
 
-    local targets, closestHRP = getTargetsInRange(root.Position)
+    local targets = getTargetsInRange(root.Position)
     local shouldAttack = fastAttackEnabled or (autoProximityEnabled and #targets > 0)
     if not shouldAttack or #targets == 0 then return end
 
     local now = os.clock()
     if now - lastAttack >= attackDelay then
         lastAttack = now
-        pcall(performAttack, targets, closestHRP, tool)
+        pcall(performAttack, targets, tool)
     end
 end)
