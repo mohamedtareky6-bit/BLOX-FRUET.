@@ -1,4 +1,4 @@
--- Blox Fruits ZEZ UI (Square Red ZEZ Icon + Boat Speed Slider Max 300 + FAST ATTACK)
+-- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 300 + THE SEA + FAST ATTACK)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,7 +16,6 @@ end)
 
 local MAX_BOAT_SPEED = 300
 
--- الحالة
 local state = {
     fastAttack = false,
     autoProximity = true,
@@ -34,17 +33,15 @@ local state = {
 local lastAttack = 0
 local targetIndex = 0
 
--- تنظيف سابق
 pcall(function()
-    local oldGui = playerGui:FindFirstChild("ZezFastAttackGui")
-    if oldGui then oldGui:Destroy() end
-    local oldKingGui = playerGui:FindFirstChild("KingFastAttackGui")
-    if oldKingGui then oldKingGui:Destroy() end
-    local oldPlat = Workspace:FindFirstChild("KingWaterPlatform")
-    if oldPlat then oldPlat:Destroy() end
+    for _, name in ipairs({ "ZezFastAttackGui", "KingFastAttackGui" }) do
+        local g = playerGui:FindFirstChild(name)
+        if g then g:Destroy() end
+    end
+    local plat = Workspace:FindFirstChild("KingWaterPlatform")
+    if plat then plat:Destroy() end
 end)
 
--- واجهة المستخدم
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "ZezFastAttackGui"
 screenGui.ResetOnSpawn = false
@@ -57,61 +54,52 @@ local function round(inst, r)
     c.Parent = inst
 end
 
-local function stroke(inst, col, th, transparency)
+local function stroke(inst, col, th, tr)
     local s = Instance.new("UIStroke")
     s.Color = col
     s.Thickness = th
-    s.Transparency = transparency or 0
+    s.Transparency = tr or 0
     s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     s.Parent = inst
 end
 
--- أيقونة مربعة ZEZ باللون الأحمر
+-- أيقونة مربعة ZEZ حمراء
 local zezButton = Instance.new("TextButton")
-zezButton.Name = "ZezToggle"
-zezButton.Size = UDim2.new(0, 66, 0, 66)
+zezButton.Name = "ZezIcon"
+zezButton.Size = UDim2.new(0, 68, 0, 68)
 zezButton.Position = UDim2.new(0, 20, 0.5, -165)
-zezButton.BackgroundColor3 = Color3.fromRGB(16, 8, 10)
-zezButton.TextColor3 = Color3.fromRGB(255, 36, 52)
-zezButton.Font = Enum.Font.FredokaOne
-zezButton.TextSize = 23
+zezButton.BackgroundColor3 = Color3.fromRGB(28, 6, 10)
 zezButton.Text = "ZEZ"
-zezButton.TextStrokeColor3 = Color3.fromRGB(65, 0, 8)
+zezButton.Font = Enum.Font.FredokaOne
+zezButton.TextSize = 24
+zezButton.TextColor3 = Color3.fromRGB(255, 32, 48)
+zezButton.TextStrokeColor3 = Color3.fromRGB(70, 0, 8)
 zezButton.TextStrokeTransparency = 0
 zezButton.BorderSizePixel = 0
 zezButton.Parent = screenGui
-round(zezButton, 12)
-stroke(zezButton, Color3.fromRGB(235, 25, 45), 2, 0.08)
+round(zezButton, 10)
+stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
 
-local zezBgGrad = Instance.new("UIGradient")
-zezBgGrad.Color = ColorSequence.new{
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(48, 8, 14)),
-    ColorSequenceKeypoint.new(0.55, Color3.fromRGB(18, 6, 9)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(9, 4, 6))
+local zezGrad = Instance.new("UIGradient")
+zezGrad.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 95)),
+    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 18, 36)).Value),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14))
 }
-zezBgGrad.Rotation = 135
-zezBgGrad.Parent = zezButton
+zezGrad.Rotation = 90
+zezGrad.Parent = zezButton
 
-local zezTextGrad = Instance.new("UIGradient")
-zezTextGrad.Color = ColorSequence.new{
-    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 110, 110)),
-    ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 24, 42)),
-    ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 0, 18))
-}
-zezTextGrad.Rotation = 90
-zezTextGrad.Parent = zezButton
-
--- القائمة السوداء الرئيسية
+-- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 265, 0, 330)
-mainFrame.Position = UDim2.new(0, 98, 0.5, -165)
+mainFrame.Size = UDim2.new(0, 265, 0, 315)
+mainFrame.Position = UDim2.new(0, 100, 0.5, -165)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
 mainFrame.Parent = screenGui
 round(mainFrame, 10)
-stroke(mainFrame, Color3.fromRGB(70, 22, 28), 1.2)
+stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
 local seaTabBtn = Instance.new("TextButton")
 seaTabBtn.Size = UDim2.new(0.5, -16, 0, 32)
@@ -199,29 +187,29 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
     return lbl
 end
 
--- تبويب THE SEA (شريط تحكم مباشر بالسرعة 0 - 300)
+-- THE SEA: شريط تحكم مباشر بالسرعة (0 - 300) بدون Target Speed
 local meterCard = Instance.new("Frame")
-meterCard.Size = UDim2.new(1, 0, 0, 74)
+meterCard.Size = UDim2.new(1, 0, 0, 78)
 meterCard.Position = UDim2.new(0, 0, 0, 4)
 meterCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 meterCard.BorderSizePixel = 0
 meterCard.Parent = seaPage
 round(meterCard, 8)
-stroke(meterCard, Color3.fromRGB(48, 48, 48), 1)
+stroke(meterCard, Color3.fromRGB(55, 55, 55), 1)
 
 local speedMeterLabel = Instance.new("TextLabel")
 speedMeterLabel.Size = UDim2.new(1, -16, 0, 24)
 speedMeterLabel.Position = UDim2.new(0, 8, 0, 6)
 speedMeterLabel.BackgroundTransparency = 1
 speedMeterLabel.Text = string.format("Boat Speed: %d / %d", state.boatSpeed, MAX_BOAT_SPEED)
-speedMeterLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
+speedMeterLabel.TextColor3 = Color3.fromRGB(245, 245, 245)
 speedMeterLabel.Font = Enum.Font.GothamBold
 speedMeterLabel.TextSize = 12
 speedMeterLabel.TextXAlignment = Enum.TextXAlignment.Left
 speedMeterLabel.Parent = meterCard
 
 local sliderHitbox = Instance.new("TextButton")
-sliderHitbox.Size = UDim2.new(1, -16, 0, 28)
+sliderHitbox.Size = UDim2.new(1, -16, 0, 32)
 sliderHitbox.Position = UDim2.new(0, 8, 0, 36)
 sliderHitbox.BackgroundTransparency = 1
 sliderHitbox.Text = ""
@@ -231,20 +219,20 @@ sliderHitbox.Parent = meterCard
 local meterBg = Instance.new("Frame")
 meterBg.Size = UDim2.new(1, 0, 0, 14)
 meterBg.Position = UDim2.new(0, 0, 0.5, -7)
-meterBg.BackgroundColor3 = Color3.fromRGB(36, 36, 36)
+meterBg.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
 meterBg.BorderSizePixel = 0
 meterBg.Parent = sliderHitbox
 round(meterBg, 7)
 
 local meterFill = Instance.new("Frame")
 meterFill.Size = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 1, 0)
-meterFill.BackgroundColor3 = Color3.fromRGB(255, 42, 62)
+meterFill.BackgroundColor3 = Color3.fromRGB(255, 36, 54)
 meterFill.BorderSizePixel = 0
 meterFill.Parent = meterBg
 round(meterFill, 7)
 
 local sliderKnob = Instance.new("Frame")
-sliderKnob.Size = UDim2.new(0, 18, 0, 22)
+sliderKnob.Size = UDim2.new(0, 20, 0, 24)
 sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
 sliderKnob.Position = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 0.5, 0)
 sliderKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
@@ -253,11 +241,11 @@ sliderKnob.Parent = meterBg
 round(sliderKnob, 6)
 
 local function setBoatSpeedFromRatio(ratio)
-    local clampedRatio = math.clamp(ratio, 0, 1)
-    state.boatSpeed = math.floor(clampedRatio * MAX_BOAT_SPEED + 0.5)
-    local finalRatio = state.boatSpeed / MAX_BOAT_SPEED
-    meterFill.Size = UDim2.new(finalRatio, 0, 1, 0)
-    sliderKnob.Position = UDim2.new(finalRatio, 0, 0.5, 0)
+    local r = math.clamp(ratio, 0, 1)
+    state.boatSpeed = math.floor(r * MAX_BOAT_SPEED + 0.5)
+    local fr = state.boatSpeed / MAX_BOAT_SPEED
+    meterFill.Size = UDim2.new(fr, 0, 1, 0)
+    sliderKnob.Position = UDim2.new(fr, 0, 0.5, 0)
     speedMeterLabel.Text = string.format("Boat Speed: %d / %d", state.boatSpeed, MAX_BOAT_SPEED)
 end
 
@@ -288,10 +276,10 @@ UserInputService.InputEnded:Connect(function(input)
     end
 end)
 
-local waterBtn = makeToggle(seaPage, "Walk on Water: OFF", 92, 44, 13, false)
-local boatBtn  = makeToggle(seaPage, "Boat Speed: OFF", 146, 44, 13, false)
+local waterBtn = makeToggle(seaPage, "Walk on Water: OFF", 98, 44, 13, false)
+local boatBtn  = makeToggle(seaPage, "Boat Speed: OFF", 154, 44, 13, false)
 
--- تبويب FAST ATTACK
+-- FAST ATTACK
 local fastAttackBtn = makeToggle(attackPage, "Fast Attack: OFF", 0, 40, 14, false)
 local multiBtn      = makeToggle(attackPage, "Multi-Target All: ON", 48, 34, 12, true)
 local proxBtn       = makeToggle(attackPage, "Auto on Proximity: ON", 88, 34, 12, true)
@@ -325,17 +313,17 @@ local function refreshTabs()
     local isSea = state.activeTab == "THE SEA"
     seaPage.Visible = isSea
     attackPage.Visible = not isSea
-    seaTabBtn.BackgroundColor3 = isSea and Color3.fromRGB(58, 16, 22) or Color3.fromRGB(20, 20, 20)
-    seaTabBtn.TextColor3 = isSea and Color3.fromRGB(255, 95, 110) or Color3.fromRGB(150, 150, 150)
-    attackTabBtn.BackgroundColor3 = (not isSea) and Color3.fromRGB(58, 16, 22) or Color3.fromRGB(20, 20, 20)
-    attackTabBtn.TextColor3 = (not isSea) and Color3.fromRGB(255, 95, 110) or Color3.fromRGB(150, 150, 150)
+    seaTabBtn.BackgroundColor3 = isSea and Color3.fromRGB(68, 16, 24) or Color3.fromRGB(20, 20, 20)
+    seaTabBtn.TextColor3 = isSea and Color3.fromRGB(255, 90, 105) or Color3.fromRGB(150, 150, 150)
+    attackTabBtn.BackgroundColor3 = (not isSea) and Color3.fromRGB(68, 16, 24) or Color3.fromRGB(20, 20, 20)
+    attackTabBtn.TextColor3 = (not isSea) and Color3.fromRGB(255, 90, 105) or Color3.fromRGB(150, 150, 150)
 end
 refreshTabs()
 
 seaTabBtn.MouseButton1Click:Connect(function() state.activeTab = "THE SEA"; refreshTabs() end)
 attackTabBtn.MouseButton1Click:Connect(function() state.activeTab = "FAST ATTACK"; refreshTabs() end)
 
--- سحب أيقونة ZEZ
+-- سحب الأيقونة
 local dragging, dragInput, dragStart, startPos, moved
 zezButton.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -358,13 +346,11 @@ UserInputService.InputChanged:Connect(function(input)
         local d = input.Position - dragStart
         if d.Magnitude > 6 then moved = true end
         zezButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
-        mainFrame.Position = UDim2.new(zezButton.Position.X.Scale, zezButton.Position.X.Offset + 78, zezButton.Position.Y.Scale, zezButton.Position.Y.Offset)
+        mainFrame.Position = UDim2.new(zezButton.Position.X.Scale, zezButton.Position.X.Offset + 80, zezButton.Position.Y.Scale, zezButton.Position.Y.Offset)
     end
 end)
 zezButton.MouseButton1Click:Connect(function()
-    if not moved then
-        mainFrame.Visible = not mainFrame.Visible
-    end
+    if not moved then mainFrame.Visible = not mainFrame.Visible end
 end)
 
 waterBtn.MouseButton1Click:Connect(function()
@@ -428,7 +414,6 @@ local function findBoat(character)
         return seat, seat:FindFirstAncestorOfClass("Model")
     end
     if not root then return nil, nil end
-
     local boatsFolder = Workspace:FindFirstChild("Boats")
     if boatsFolder then
         for _, m in ipairs(boatsFolder:GetChildren()) do
