@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Fixed MainFrame Visibility + Square Red ZEZ Icon + TOP-RIGHT X UNLOAD)
+-- ZEZ Blox Fruits Script (Tiny Square Red ZEZ Icon + YAS/NO Unload Confirmation + TOP-RIGHT X UNLOAD)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +16,7 @@ pcall(function()
 end)
 
 local MAX_BOAT_SPEED = 600
+local ICON_SIZE = 44
 local scriptUnloaded = false
 local connections = {}
 
@@ -81,23 +82,23 @@ local function stroke(inst, col, th, tr)
     s.Parent = inst
 end
 
--- أيقونة مربعة ZEZ حمراء
+-- أيقونة مربعة ZEZ حمراء صغيرة جدًا
 local zezButton = Instance.new("TextButton")
 zezButton.Name = "ZezIcon"
-zezButton.Size = UDim2.fromOffset(68, 68)
-zezButton.Position = UDim2.fromOffset(20, 140)
+zezButton.Size = UDim2.fromOffset(ICON_SIZE, ICON_SIZE)
+zezButton.Position = UDim2.fromOffset(16, 140)
 zezButton.BackgroundColor3 = Color3.fromRGB(28, 6, 10)
 zezButton.Text = "ZEZ"
 zezButton.Font = Enum.Font.FredokaOne
-zezButton.TextSize = 24
+zezButton.TextSize = 14
 zezButton.TextColor3 = Color3.fromRGB(255, 32, 48)
 zezButton.TextStrokeColor3 = Color3.fromRGB(70, 0, 8)
 zezButton.TextStrokeTransparency = 0
 zezButton.BorderSizePixel = 0
 zezButton.ZIndex = 10
 zezButton.Parent = screenGui
-round(zezButton, 10)
-stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
+round(zezButton, 7)
+stroke(zezButton, Color3.fromRGB(255, 32, 48), 1.6, 0.05)
 
 local zezGrad = Instance.new("UIGradient")
 zezGrad.Color = ColorSequence.new{
@@ -112,7 +113,7 @@ zezGrad.Parent = zezButton
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
 mainFrame.Size = UDim2.fromOffset(320, 344)
-mainFrame.Position = UDim2.fromOffset(100, 140)
+mainFrame.Position = UDim2.fromOffset(76, 140)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
@@ -139,7 +140,7 @@ end
 
 task.defer(positionMainNearIcon)
 
--- علامة X في أعلى يمين القائمة لإزالة السكربت وإغلاق جميع مميزاته
+-- علامة X في أعلى يمين القائمة
 local unloadBtn = Instance.new("TextButton")
 unloadBtn.Name = "UnloadScriptBtn"
 unloadBtn.Size = UDim2.fromOffset(26, 26)
@@ -154,6 +155,70 @@ unloadBtn.ZIndex = 12
 unloadBtn.Parent = mainFrame
 round(unloadBtn, 7)
 stroke(unloadBtn, Color3.fromRGB(165, 36, 52), 1)
+
+-- رسالة تأكيد إغلاق السكربت (YAS OR NO)
+local confirmBackdrop = Instance.new("Frame")
+confirmBackdrop.Name = "ConfirmUnloadFrame"
+confirmBackdrop.Size = UDim2.fromScale(1, 1)
+confirmBackdrop.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+confirmBackdrop.BackgroundTransparency = 0.45
+confirmBackdrop.BorderSizePixel = 0
+confirmBackdrop.Visible = false
+confirmBackdrop.ZIndex = 30
+confirmBackdrop.Parent = mainFrame
+round(confirmBackdrop, 10)
+
+local confirmBox = Instance.new("Frame")
+confirmBox.Size = UDim2.fromOffset(230, 126)
+confirmBox.AnchorPoint = Vector2.new(0.5, 0.5)
+confirmBox.Position = UDim2.fromScale(0.5, 0.5)
+confirmBox.BackgroundColor3 = Color3.fromRGB(20, 12, 14)
+confirmBox.BorderSizePixel = 0
+confirmBox.ZIndex = 31
+confirmBackdrop.Parent = confirmBackdrop
+confirmBox.Parent = confirmBackdrop
+round(confirmBox, 10)
+stroke(confirmBox, Color3.fromRGB(185, 38, 56), 1.4)
+
+local confirmTitle = Instance.new("TextLabel")
+confirmTitle.Size = UDim2.new(1, -16, 0, 44)
+confirmTitle.Position = UDim2.new(0, 8, 0, 12)
+confirmTitle.BackgroundTransparency = 1
+confirmTitle.Text = "Remove script & disable all?"
+confirmTitle.TextColor3 = Color3.fromRGB(245, 245, 245)
+confirmTitle.Font = Enum.Font.GothamBold
+confirmTitle.TextSize = 13
+confirmTitle.TextWrapped = true
+confirmTitle.ZIndex = 32
+confirmTitle.Parent = confirmBox
+
+local yasBtn = Instance.new("TextButton")
+yasBtn.Name = "YasBtn"
+yasBtn.Size = UDim2.new(0.42, 0, 0, 36)
+yasBtn.Position = UDim2.new(0.06, 0, 1, -50)
+yasBtn.BackgroundColor3 = Color3.fromRGB(140, 22, 34)
+yasBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+yasBtn.Font = Enum.Font.GothamBold
+yasBtn.TextSize = 13
+yasBtn.Text = "YAS"
+yasBtn.BorderSizePixel = 0
+yasBtn.ZIndex = 32
+yasBtn.Parent = confirmBox
+round(yasBtn, 8)
+
+local noBtn = Instance.new("TextButton")
+noBtn.Name = "NoBtn"
+noBtn.Size = UDim2.new(0.42, 0, 0, 36)
+noBtn.Position = UDim2.new(0.52, 0, 1, -50)
+noBtn.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+noBtn.TextColor3 = Color3.fromRGB(215, 215, 215)
+noBtn.Font = Enum.Font.GothamBold
+noBtn.TextSize = 13
+noBtn.Text = "NO"
+noBtn.BorderSizePixel = 0
+noBtn.ZIndex = 32
+noBtn.Parent = confirmBox
+round(noBtn, 8)
 
 -- 4 تبويبات
 local function makeTab(text, xScale, xOff, wScale, wOff)
@@ -497,8 +562,8 @@ trackConn(UserInputService.InputChanged:Connect(function(input)
         local d = input.Position - dragStart
         if d.Magnitude > 10 then moved = true end
         local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
-        local nx = math.clamp(startPos.X.Offset + d.X, 8, math.max(8, vp.X - 76))
-        local ny = math.clamp(startPos.Y.Offset + d.Y, 8, math.max(8, vp.Y - 76))
+        local nx = math.clamp(startPos.X.Offset + d.X, 8, math.max(8, vp.X - ICON_SIZE - 8))
+        local ny = math.clamp(startPos.Y.Offset + d.Y, 8, math.max(8, vp.Y - ICON_SIZE - 8))
         zezButton.Position = UDim2.fromOffset(nx, ny)
         positionMainNearIcon()
     end
@@ -507,6 +572,7 @@ zezButton.MouseButton1Click:Connect(function()
     if not moved then
         mainFrame.Visible = not mainFrame.Visible
         if mainFrame.Visible then
+            confirmBackdrop.Visible = false
             positionMainNearIcon()
         end
     end
@@ -848,4 +914,12 @@ local function unloadScript()
     end)
 end
 
-unloadBtn.MouseButton1Click:Connect(unloadScript)
+unloadBtn.MouseButton1Click:Connect(function()
+    confirmBackdrop.Visible = true
+end)
+
+yasBtn.MouseButton1Click:Connect(unloadScript)
+
+noBtn.MouseButton1Click:Connect(function()
+    confirmBackdrop.Visible = false
+end)
