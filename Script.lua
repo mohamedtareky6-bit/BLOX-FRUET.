@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 600 + THE SEA + FAST ATTACK + PVP + QUALITY + TOP-RIGHT X UNLOAD)
+-- ZEZ Blox Fruits Script (Fixed MainFrame Visibility + Square Red ZEZ Icon + TOP-RIGHT X UNLOAD)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -37,7 +37,6 @@ local state = {
     attackRange = 75,
     maxTargets = 12,
     activeTab = "THE SEA",
-    -- إعدادات PVP Aimbot
     silentAim = true,
     camAimbot = false,
     pvpTeamCheck = false,
@@ -62,7 +61,9 @@ end)
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "ZezFastAttackGui"
 screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.DisplayOrder = 999
 screenGui.Parent = playerGui
 
 local function round(inst, r)
@@ -83,8 +84,8 @@ end
 -- أيقونة مربعة ZEZ حمراء
 local zezButton = Instance.new("TextButton")
 zezButton.Name = "ZezIcon"
-zezButton.Size = UDim2.new(0, 68, 0, 68)
-zezButton.Position = UDim2.new(0, 20, 0.5, -170)
+zezButton.Size = UDim2.fromOffset(68, 68)
+zezButton.Position = UDim2.fromOffset(20, 140)
 zezButton.BackgroundColor3 = Color3.fromRGB(28, 6, 10)
 zezButton.Text = "ZEZ"
 zezButton.Font = Enum.Font.FredokaOne
@@ -93,6 +94,7 @@ zezButton.TextColor3 = Color3.fromRGB(255, 32, 48)
 zezButton.TextStrokeColor3 = Color3.fromRGB(70, 0, 8)
 zezButton.TextStrokeTransparency = 0
 zezButton.BorderSizePixel = 0
+zezButton.ZIndex = 10
 zezButton.Parent = screenGui
 round(zezButton, 10)
 stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
@@ -100,8 +102,8 @@ stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
 local zezGrad = Instance.new("UIGradient")
 zezGrad.Color = ColorSequence.new{
     ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 95, 95)),
-    ColorSequenceKeypoint.new(0.5, ColorSequenceKeypoint.new(235, 18, 36)),
-    ColorSequenceKeypoint.new(1, ColorSequenceKeypoint.new(120, 0, 14))
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 18, 36)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 14))
 }
 zezGrad.Rotation = 90
 zezGrad.Parent = zezButton
@@ -109,19 +111,38 @@ zezGrad.Parent = zezButton
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 320, 0, 344)
-mainFrame.Position = UDim2.new(0, 100, 0.5, -172)
+mainFrame.Size = UDim2.fromOffset(320, 344)
+mainFrame.Position = UDim2.fromOffset(100, 140)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
+mainFrame.ZIndex = 9
 mainFrame.Parent = screenGui
 round(mainFrame, 10)
 stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
+local function positionMainNearIcon()
+    local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
+    local iconPos = zezButton.AbsolutePosition
+    local iconSize = zezButton.AbsoluteSize
+    local frameSize = mainFrame.AbsoluteSize
+    if frameSize.X == 0 then frameSize = Vector2.new(320, 344) end
+
+    local targetX = iconPos.X + iconSize.X + 12
+    if targetX + frameSize.X > vp.X - 10 then
+        targetX = math.max(10, iconPos.X - frameSize.X - 12)
+    end
+
+    local targetY = math.clamp(iconPos.Y, 10, math.max(10, vp.Y - frameSize.Y - 10))
+    mainFrame.Position = UDim2.fromOffset(targetX, targetY)
+end
+
+task.defer(positionMainNearIcon)
+
 -- علامة X في أعلى يمين القائمة لإزالة السكربت وإغلاق جميع مميزاته
 local unloadBtn = Instance.new("TextButton")
 unloadBtn.Name = "UnloadScriptBtn"
-unloadBtn.Size = UDim2.new(0, 26, 0, 26)
+unloadBtn.Size = UDim2.fromOffset(26, 26)
 unloadBtn.Position = UDim2.new(1, -34, 0, 8)
 unloadBtn.BackgroundColor3 = Color3.fromRGB(68, 14, 20)
 unloadBtn.TextColor3 = Color3.fromRGB(255, 110, 120)
@@ -129,11 +150,12 @@ unloadBtn.Font = Enum.Font.GothamBold
 unloadBtn.TextSize = 14
 unloadBtn.Text = "✕"
 unloadBtn.BorderSizePixel = 0
+unloadBtn.ZIndex = 12
 unloadBtn.Parent = mainFrame
 round(unloadBtn, 7)
 stroke(unloadBtn, Color3.fromRGB(165, 36, 52), 1)
 
--- 4 تبويبات: THE SEA / FAST ATTACK / PVP / Quality
+-- 4 تبويبات
 local function makeTab(text, xScale, xOff, wScale, wOff)
     local b = Instance.new("TextButton")
     b.Size = UDim2.new(wScale, wOff, 0, 30)
@@ -142,6 +164,7 @@ local function makeTab(text, xScale, xOff, wScale, wOff)
     b.TextSize = 10
     b.Text = text
     b.BorderSizePixel = 0
+    b.ZIndex = 11
     b.Parent = mainFrame
     round(b, 7)
     return b
@@ -152,29 +175,20 @@ local attackTabBtn  = makeTab("FAST ATTACK", 0.25, 2,  0.25, -6)
 local pvpTabBtn     = makeTab("PVP",         0.50, -2, 0.25, -6)
 local qualityTabBtn = makeTab("Quality",     0.75, -6, 0.25, -2)
 
-local seaPage = Instance.new("Frame")
-seaPage.Size = UDim2.new(1, -24, 1, -82)
-seaPage.Position = UDim2.new(0, 12, 0, 76)
-seaPage.BackgroundTransparency = 1
-seaPage.Parent = mainFrame
+local function makePage()
+    local f = Instance.new("Frame")
+    f.Size = UDim2.new(1, -24, 1, -82)
+    f.Position = UDim2.new(0, 12, 0, 76)
+    f.BackgroundTransparency = 1
+    f.ZIndex = 10
+    f.Parent = mainFrame
+    return f
+end
 
-local attackPage = Instance.new("Frame")
-attackPage.Size = UDim2.new(1, -24, 1, -82)
-attackPage.Position = UDim2.new(0, 12, 0, 76)
-attackPage.BackgroundTransparency = 1
-attackPage.Parent = mainFrame
-
-local pvpPage = Instance.new("Frame")
-pvpPage.Size = UDim2.new(1, -24, 1, -82)
-pvpPage.Position = UDim2.new(0, 12, 0, 76)
-pvpPage.BackgroundTransparency = 1
-pvpPage.Parent = mainFrame
-
-local qualityPage = Instance.new("Frame")
-qualityPage.Size = UDim2.new(1, -24, 1, -82)
-qualityPage.Position = UDim2.new(0, 12, 0, 76)
-qualityPage.BackgroundTransparency = 1
-qualityPage.Parent = mainFrame
+local seaPage     = makePage()
+local attackPage  = makePage()
+local pvpPage     = makePage()
+local qualityPage = makePage()
 
 local function styleToggle(btn, active, onTxt, offTxt)
     btn.Text = active and onTxt or offTxt
@@ -190,6 +204,7 @@ local function makeToggle(parent, text, y, h, size, active)
     b.TextSize = size
     b.Text = text
     b.BorderSizePixel = 0
+    b.ZIndex = 11
     b.Parent = parent
     round(b, 8)
     styleToggle(b, active, text, text)
@@ -206,6 +221,7 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 12
     lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.ZIndex = 11
     lbl.Parent = parent
 
     local function smallBtn(txt, xOff)
@@ -218,6 +234,7 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
         b.TextSize = 16
         b.Text = txt
         b.BorderSizePixel = 0
+        b.ZIndex = 11
         b.Parent = parent
         round(b, 6)
         return b
@@ -230,12 +247,13 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
     return lbl
 end
 
--- THE SEA: شريط تحكم مباشر بالسرعة (0 - 600)
+-- THE SEA
 local meterCard = Instance.new("Frame")
 meterCard.Size = UDim2.new(1, 0, 0, 78)
 meterCard.Position = UDim2.new(0, 0, 0, 4)
 meterCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 meterCard.BorderSizePixel = 0
+meterCard.ZIndex = 11
 meterCard.Parent = seaPage
 round(meterCard, 8)
 stroke(meterCard, Color3.fromRGB(55, 55, 55), 1)
@@ -249,6 +267,7 @@ speedMeterLabel.TextColor3 = Color3.fromRGB(245, 245, 245)
 speedMeterLabel.Font = Enum.Font.GothamBold
 speedMeterLabel.TextSize = 12
 speedMeterLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedMeterLabel.ZIndex = 12
 speedMeterLabel.Parent = meterCard
 
 local sliderHitbox = Instance.new("TextButton")
@@ -257,6 +276,7 @@ sliderHitbox.Position = UDim2.new(0, 8, 0, 36)
 sliderHitbox.BackgroundTransparency = 1
 sliderHitbox.Text = ""
 sliderHitbox.AutoButtonColor = false
+sliderHitbox.ZIndex = 13
 sliderHitbox.Parent = meterCard
 
 local meterBg = Instance.new("Frame")
@@ -264,6 +284,7 @@ meterBg.Size = UDim2.new(1, 0, 0, 14)
 meterBg.Position = UDim2.new(0, 0, 0.5, -7)
 meterBg.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
 meterBg.BorderSizePixel = 0
+meterBg.ZIndex = 12
 meterBg.Parent = sliderHitbox
 round(meterBg, 7)
 
@@ -271,6 +292,7 @@ local meterFill = Instance.new("Frame")
 meterFill.Size = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 1, 0)
 meterFill.BackgroundColor3 = Color3.fromRGB(255, 36, 54)
 meterFill.BorderSizePixel = 0
+meterFill.ZIndex = 12
 meterFill.Parent = meterBg
 round(meterFill, 7)
 
@@ -280,6 +302,7 @@ sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
 sliderKnob.Position = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 0.5, 0)
 sliderKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 sliderKnob.BorderSizePixel = 0
+sliderKnob.ZIndex = 12
 sliderKnob.Parent = meterBg
 round(sliderKnob, 6)
 
@@ -353,7 +376,7 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     end
 )
 
--- PVP: Aimbot + Silent (360)
+-- PVP
 local silentBtn = makeToggle(pvpPage, "Silent (360): ON", 0, 38, 13, state.silentAim)
 local camAimBtn = makeToggle(pvpPage, "Cam Lock: OFF", 44, 34, 12, state.camAimbot)
 local pvpTeamBtn = makeToggle(pvpPage, "Team Check: OFF", 84, 34, 12, state.pvpTeamCheck)
@@ -385,7 +408,7 @@ pvpSmoothLbl = makeStepper(pvpPage, "Smooth: 0.25", 206,
     end
 )
 
--- Quality: Anti-Lag
+-- Quality
 local antiLagBtn = makeToggle(qualityPage, "Anti-Lag: OFF", 8, 44, 13, false)
 
 local qualityInfo = Instance.new("TextLabel")
@@ -398,6 +421,7 @@ qualityInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
 qualityInfo.Font = Enum.Font.Gotham
 qualityInfo.TextSize = 11
 qualityInfo.BorderSizePixel = 0
+qualityInfo.ZIndex = 11
 qualityInfo.Parent = qualityPage
 round(qualityInfo, 8)
 
@@ -449,7 +473,7 @@ attackTabBtn.MouseButton1Click:Connect(function()  state.activeTab = "FAST ATTAC
 pvpTabBtn.MouseButton1Click:Connect(function()     state.activeTab = "PVP";         refreshTabs() end)
 qualityTabBtn.MouseButton1Click:Connect(function() state.activeTab = "Quality";     refreshTabs() end)
 
--- سحب الأيقونة
+-- سحب الأيقونة وتبديل القائمة
 local dragging, dragInput, dragStart, startPos, moved
 zezButton.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -471,13 +495,21 @@ trackConn(UserInputService.InputChanged:Connect(function(input)
     if scriptUnloaded then return end
     if input == dragInput and dragging then
         local d = input.Position - dragStart
-        if d.Magnitude > 6 then moved = true end
-        zezButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
-        mainFrame.Position = UDim2.new(zezButton.Position.X.Scale, zezButton.Position.X.Offset + 80, zezButton.Position.Y.Scale, zezButton.Position.Y.Offset)
+        if d.Magnitude > 10 then moved = true end
+        local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
+        local nx = math.clamp(startPos.X.Offset + d.X, 8, math.max(8, vp.X - 76))
+        local ny = math.clamp(startPos.Y.Offset + d.Y, 8, math.max(8, vp.Y - 76))
+        zezButton.Position = UDim2.fromOffset(nx, ny)
+        positionMainNearIcon()
     end
 end))
 zezButton.MouseButton1Click:Connect(function()
-    if not moved then mainFrame.Visible = not mainFrame.Visible end
+    if not moved then
+        mainFrame.Visible = not mainFrame.Visible
+        if mainFrame.Visible then
+            positionMainNearIcon()
+        end
+    end
 end)
 
 waterBtn.MouseButton1Click:Connect(function()
@@ -713,7 +745,6 @@ trackConn(RunService.RenderStepped:Connect(function(dt)
     end
 end))
 
--- توجيه الرمي للهدف في PVP حتى لو وراك (يعتمد على دعم hookmetamethod في المُنفِّذ)
 do
     local function isNoise(self)
         local n = self.Name
@@ -792,7 +823,6 @@ local function unloadScript()
     if scriptUnloaded then return end
     scriptUnloaded = true
 
-    -- إغلاق كل الميزات
     state.fastAttack = false
     state.autoProximity = false
     state.multiTarget = false
@@ -805,13 +835,11 @@ local function unloadScript()
     dragging = false
     currentPvpTarget = nil
 
-    -- فصل جميع الاتصالات
     for _, conn in ipairs(connections) do
         pcall(function() conn:Disconnect() end)
     end
     table.clear(connections)
 
-    -- إزالة منصة الماء وحذف الواجهة
     pcall(function()
         if waterPlatform then waterPlatform:Destroy() end
     end)
