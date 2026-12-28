@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Lite/Optimized + Tiny Icon + Walk on Water ON + YAS/NO Unload)
+-- ZEZ Blox Fruits Script (Lite + 5th Tab: Shop Buy/Equip Fighting Styles + Tiny Icon + Walk on Water ON + YAS/NO Unload)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -44,9 +44,24 @@ local state = {
 	pvpTargetPart = "Head"
 }
 
+local FIGHTING_STYLES = {
+	{ name = "Combat",          buyArgs = { "BuyCombat" },          aliases = { "Combat" } },
+	{ name = "Dark Step",       buyArgs = { "BuyDarkStep" },        aliases = { "Dark Step", "DarkStep" } },
+	{ name = "Electric",        buyArgs = { "BuyElectric" },        aliases = { "Electric" } },
+	{ name = "Water Kung Fu",   buyArgs = { "BuyWaterKungFu" },     aliases = { "Water Kung Fu", "WaterKungFu" } },
+	{ name = "Dragon Breath",   buyArgs = { "BuyDragonBreath" },    aliases = { "Dragon Breath", "DragonBreath" } },
+	{ name = "Superhuman",      buyArgs = { "BuySuperhuman" },      aliases = { "Superhuman" } },
+	{ name = "Death Step",      buyArgs = { "BuyDeathStep" },       aliases = { "Death Step", "DeathStep" } },
+	{ name = "Sharkman Karate", buyArgs = { "BuySharkmanKarate" },  aliases = { "Sharkman Karate", "SharkmanKarate" } },
+	{ name = "Electric Claw",   buyArgs = { "BuyElectricClaw" },    aliases = { "Electric Claw", "ElectricClaw" } },
+	{ name = "Dragon Talon",    buyArgs = { "BuyDragonTalon" },     aliases = { "Dragon Talon", "DragonTalon" } },
+	{ name = "Godhuman",        buyArgs = { "BuyGodhuman" },        aliases = { "Godhuman" } },
+	{ name = "Sanguine Art",    buyArgs = { "BuySanguineArt" },     aliases = { "Sanguine Art", "SanguineArt" } },
+}
+
 local lastAttack, lastPvpScan, lastBoatScan = 0, 0, 0
 local targetIndex = 0
-local currentPvpTarget, cachedBoatSeat, cachedBoatModel = nil, nil, nil
+local currentPvpTarget, cachedBoatSeat = nil, nil
 
 pcall(function()
 	for _, n in ipairs({ "ZezFastAttackGui", "KingFastAttackGui" }) do
@@ -101,9 +116,9 @@ zezButton.Parent = screenGui
 round(zezButton, 7)
 stroke(zezButton, Color3.fromRGB(255, 32, 48), 1.6, 0.05)
 
--- القائمة الرئيسية
+-- القائمة الرئيسية (أوسع قليلًا لاستيعاب 5 تبويبات بسلاسة)
 local mainFrame = Instance.new("Frame")
-mainFrame.Size = UDim2.fromOffset(320, 344)
+mainFrame.Size = UDim2.fromOffset(368, 344)
 mainFrame.Position = UDim2.fromOffset(72, 140)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
@@ -116,7 +131,7 @@ local function positionMainNearIcon()
 	local vp = (camera and camera.ViewportSize) or Vector2.new(1280, 720)
 	local p, s = zezButton.AbsolutePosition, zezButton.AbsoluteSize
 	local x = p.X + s.X + 10
-	if x + 320 > vp.X - 8 then x = math.max(8, p.X - 330) end
+	if x + 368 > vp.X - 8 then x = math.max(8, p.X - 378) end
 	mainFrame.Position = UDim2.fromOffset(x, math.clamp(p.Y, 8, math.max(8, vp.Y - 352)))
 end
 task.defer(positionMainNearIcon)
@@ -135,7 +150,7 @@ unloadBtn.Parent = mainFrame
 round(unloadBtn, 7)
 
 local confirmFrame = Instance.new("Frame")
-confirmFrame.Size = UDim2.fromOffset(236, 132)
+confirmFrame.Size = UDim2.fromOffset(244, 132)
 confirmFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 confirmFrame.Position = UDim2.fromScale(0.5, 0.5)
 confirmFrame.BackgroundColor3 = Color3.fromRGB(22, 12, 14)
@@ -148,7 +163,7 @@ stroke(confirmFrame, Color3.fromRGB(200, 40, 60), 1.5)
 
 local confirmTitle = Instance.new("TextLabel")
 confirmTitle.Size = UDim2.new(1, -16, 0, 48)
-confirmTitle.Position = UDim2.new(0, 8, 0, 10)
+confirmTitle.Position = UDim2.fromOffset(8, 10)
 confirmTitle.BackgroundTransparency = 1
 confirmTitle.Text = "Remove script & disable all?"
 confirmTitle.TextColor3 = Color3.fromRGB(245, 245, 245)
@@ -161,7 +176,7 @@ local yasBtn = Instance.new("TextButton")
 yasBtn.Size = UDim2.new(0.42, 0, 0, 38)
 yasBtn.Position = UDim2.new(0.06, 0, 1, -50)
 yasBtn.BackgroundColor3 = Color3.fromRGB(155, 24, 38)
-yasBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+yasBtn.TextColor3 = Color3.new(1, 1, 1)
 yasBtn.Font = Enum.Font.SourceSansBold
 yasBtn.TextSize = 16
 yasBtn.Text = "YAS"
@@ -181,15 +196,16 @@ noBtn.BorderSizePixel = 0
 noBtn.Parent = confirmFrame
 round(noBtn, 8)
 
--- التبويبات والصفحات
+-- التبويبات والصفحات (5 تبويبات)
 local tabs, pages = {}, {}
-local tabNames = { "THE SEA", "FAST ATTACK", "PVP", "Quality" }
+local tabNames = { "THE SEA", "FAST ATTACK", "PVP", "Quality", "Shop" }
+local tabCount = #tabNames
 for idx, name in ipairs(tabNames) do
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(0.25, -6, 0, 30)
-	b.Position = UDim2.new((idx - 1) * 0.25, 6, 0, 42)
+	b.Size = UDim2.new(1 / tabCount, -6, 0, 30)
+	b.Position = UDim2.new((idx - 1) / tabCount, 5, 0, 42)
 	b.Font = Enum.Font.SourceSansBold
-	b.TextSize = 13
+	b.TextSize = 12
 	b.Text = name
 	b.BorderSizePixel = 0
 	b.Parent = mainFrame
@@ -198,7 +214,7 @@ for idx, name in ipairs(tabNames) do
 
 	local p = Instance.new("Frame")
 	p.Size = UDim2.new(1, -24, 1, -84)
-	p.Position = UDim2.new(0, 12, 0, 78)
+	p.Position = UDim2.fromOffset(12, 78)
 	p.BackgroundTransparency = 1
 	p.Parent = mainFrame
 	pages[name] = p
@@ -236,7 +252,7 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Parent = parent
 
-	for i, cfg in ipairs({ { "-", -86, onMinus }, { "+", -44, onPlus } }) do
+	for _, cfg in ipairs({ { "-", -86, onMinus }, { "+", -44, onPlus } }) do
 		local b = Instance.new("TextButton")
 		b.Size = UDim2.fromOffset(36, 28)
 		b.Position = UDim2.new(1, cfg[2], 0, y + 1)
@@ -442,6 +458,142 @@ qInfo.BorderSizePixel = 0
 qInfo.Parent = qualityPage
 round(qInfo, 8)
 
+-- Shop: شراء وتجهيز جميع أساليب اللعب
+local shopPage = pages["Shop"]
+local shopStatus = Instance.new("TextLabel")
+shopStatus.Size = UDim2.new(1, 0, 0, 24)
+shopStatus.Position = UDim2.fromOffset(0, 0)
+shopStatus.BackgroundTransparency = 1
+shopStatus.Text = "Fighting Styles: Buy or Equip"
+shopStatus.TextColor3 = Color3.fromRGB(235, 130, 140)
+shopStatus.Font = Enum.Font.SourceSansBold
+shopStatus.TextSize = 14
+shopStatus.TextXAlignment = Enum.TextXAlignment.Left
+shopStatus.Parent = shopPage
+
+local shopList = Instance.new("ScrollingFrame")
+shopList.Size = UDim2.new(1, 0, 1, -28)
+shopList.Position = UDim2.fromOffset(0, 28)
+shopList.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+shopList.BorderSizePixel = 0
+shopList.ScrollBarThickness = 5
+shopList.CanvasSize = UDim2.fromOffset(0, #FIGHTING_STYLES * 42 + 6)
+shopList.Parent = shopPage
+round(shopList, 8)
+
+local shopLayout = Instance.new("UIListLayout")
+shopLayout.Padding = UDim.new(0, 6)
+shopLayout.Parent = shopList
+
+local shopPad = Instance.new("UIPadding")
+shopPad.PaddingTop = UDim.new(0, 6)
+shopPad.PaddingLeft = UDim.new(0, 6)
+shopPad.PaddingRight = UDim.new(0, 6)
+shopPad.Parent = shopList
+
+local function getCommRemote()
+	local ok, remote = pcall(function()
+		return ReplicatedStorage:WaitForChild("Remotes", 1):WaitForChild("CommF_", 1)
+	end)
+	return ok and remote or nil
+end
+
+local function buyStyle(style)
+	local comm = getCommRemote()
+	if comm then
+		pcall(function() comm:InvokeServer(table.unpack(style.buyArgs)) end)
+		pcall(function() comm:InvokeServer(style.buyArgs[1]) end)
+	end
+	shopStatus.Text = "Buy sent: " .. style.name
+end
+
+local function equipStyle(style)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local backpack = player:FindFirstChildOfClass("Backpack")
+
+	local function matches(name)
+		local lower = string.lower(name)
+		for _, alias in ipairs(style.aliases) do
+			if lower == string.lower(alias) or string.find(lower, string.lower(alias), 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	if char then
+		for _, item in ipairs(char:GetChildren()) do
+			if item:IsA("Tool") and matches(item.Name) then
+				shopStatus.Text = "Equipped: " .. style.name
+				return
+			end
+		end
+	end
+
+	if backpack and hum then
+		for _, item in ipairs(backpack:GetChildren()) do
+			if item:IsA("Tool") and matches(item.Name) then
+				pcall(function() hum:EquipTool(item) end)
+				shopStatus.Text = "Equipped: " .. style.name
+				return
+			end
+		end
+	end
+
+	local comm = getCommRemote()
+	if comm then
+		pcall(function() comm:InvokeServer(style.buyArgs[1]) end)
+	end
+	shopStatus.Text = "Equip tried: " .. style.name
+end
+
+for _, style in ipairs(FIGHTING_STYLES) do
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, 0, 0, 36)
+	row.BackgroundColor3 = Color3.fromRGB(26, 26, 26)
+	row.BorderSizePixel = 0
+	row.Parent = shopList
+	round(row, 7)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(0.48, -8, 1, 0)
+	lbl.Position = UDim2.fromOffset(8, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = style.name
+	lbl.TextColor3 = Color3.fromRGB(240, 240, 240)
+	lbl.Font = Enum.Font.SourceSansBold
+	lbl.TextSize = 14
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Parent = row
+
+	local buyBtn = Instance.new("TextButton")
+	buyBtn.Size = UDim2.fromOffset(72, 26)
+	buyBtn.Position = UDim2.new(1, -154, 0.5, -13)
+	buyBtn.BackgroundColor3 = Color3.fromRGB(120, 24, 34)
+	buyBtn.TextColor3 = Color3.new(1, 1, 1)
+	buyBtn.Font = Enum.Font.SourceSansBold
+	buyBtn.TextSize = 13
+	buyBtn.Text = "Buy"
+	buyBtn.BorderSizePixel = 0
+	buyBtn.Parent = row
+	round(buyBtn, 6)
+	bindClick(buyBtn, function() buyStyle(style) end)
+
+	local eqBtn = Instance.new("TextButton")
+	eqBtn.Size = UDim2.fromOffset(72, 26)
+	eqBtn.Position = UDim2.new(1, -78, 0.5, -13)
+	eqBtn.BackgroundColor3 = Color3.fromRGB(28, 70, 44)
+	eqBtn.TextColor3 = Color3.fromRGB(130, 255, 170)
+	eqBtn.Font = Enum.Font.SourceSansBold
+	eqBtn.TextSize = 13
+	eqBtn.Text = "Equip"
+	eqBtn.BorderSizePixel = 0
+	eqBtn.Parent = row
+	round(eqBtn, 6)
+	bindClick(eqBtn, function() equipStyle(style) end)
+end
+
 -- سحب الأيقونة وتبديل القائمة
 local dragging, moved, dragStart, startPos, lastToggle = false, false, Vector2.zero, zezButton.Position, 0
 zezButton.InputBegan:Connect(function(input)
@@ -551,7 +703,6 @@ trackConn(RunService.Heartbeat:Connect(function()
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not char or not root or not hum or hum.Health <= 0 then return end
 
-	-- ماء
 	if state.walkOnWater then
 		local waterPart = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Water")
 		local waterY = (waterPart and waterPart:IsA("BasePart")) and (waterPart.Position.Y + waterPart.Size.Y * 0.5) or 0
@@ -565,21 +716,20 @@ trackConn(RunService.Heartbeat:Connect(function()
 		waterPlatform.CanCollide = false
 	end
 
-	-- قارب (مخفف)
 	if state.boatSpeedEnabled then
 		local seat = hum.SeatPart
 		if not seat or not seat.Parent then
 			local now = os.clock()
 			if now - lastBoatScan >= 0.5 then
 				lastBoatScan = now
-				cachedBoatSeat, cachedBoatModel = nil, nil
+				cachedBoatSeat = nil
 				local boats = Workspace:FindFirstChild("Boats")
 				if boats then
 					for _, m in ipairs(boats:GetChildren()) do
 						local s = m:FindFirstChildWhichIsA("VehicleSeat", true) or m:FindFirstChildWhichIsA("Seat", true)
 						local p = m.PrimaryPart or s
 						if s and p and (p.Position - root.Position).Magnitude <= 30 then
-							cachedBoatSeat, cachedBoatModel = s, m; break
+							cachedBoatSeat = s; break
 						end
 					end
 				end
@@ -601,7 +751,6 @@ trackConn(RunService.Heartbeat:Connect(function()
 		end
 	end
 
-	-- هجوم
 	local tool = char:FindFirstChildOfClass("Tool")
 	if not tool or not (state.fastAttack or state.autoProximity) then return end
 	local now = os.clock()
