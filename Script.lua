@@ -1,4 +1,4 @@
--- Blox Fruits KING UI (THE SEA + FAST ATTACK + Walk on Water)
+-- Blox Fruits KING UI (THE SEA + Live Boat Speed Meter Max 200 + FAST ATTACK)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,6 +20,8 @@ local autoProximityEnabled = true
 local multiTargetEnabled = true
 local autoFaceEnabled = false
 local walkOnWaterEnabled = false
+local boatSpeedEnabled = false
+local boatSpeed = 120 -- الحد الأقصى 200
 local attackDelay = 0.06
 local attackRange = 75
 local maxTargetsPerTick = 12
@@ -61,7 +63,7 @@ end
 local kingButton = Instance.new("TextButton")
 kingButton.Name = "KingToggle"
 kingButton.Size = UDim2.new(0, 95, 0, 38)
-kingButton.Position = UDim2.new(0, 20, 0.5, -165)
+kingButton.Position = UDim2.new(0, 20, 0.5, -180)
 kingButton.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 kingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 kingButton.Font = Enum.Font.GothamBold
@@ -75,8 +77,8 @@ addStroke(kingButton, Color3.fromRGB(70, 70, 70), 1.2)
 -- القائمة السوداء الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 265, 0, 330)
-mainFrame.Position = UDim2.new(0, 125, 0.5, -165)
+mainFrame.Size = UDim2.new(0, 265, 0, 360)
+mainFrame.Position = UDim2.new(0, 125, 0.5, -180)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
@@ -155,7 +157,7 @@ end
 
 local function makeControlRow(parent, labelText, yPos, minusCallback, plusCallback)
     local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(0.56, 0, 0, 30)
+    lbl.Size = UDim2.new(0.58, 0, 0, 30)
     lbl.Position = UDim2.new(0, 0, 0, yPos)
     lbl.BackgroundTransparency = 1
     lbl.Text = labelText
@@ -189,7 +191,7 @@ end
 
 -- عناصر تبويب THE SEA
 local seaTitle = Instance.new("TextLabel")
-seaTitle.Size = UDim2.new(1, 0, 0, 28)
+seaTitle.Size = UDim2.new(1, 0, 0, 26)
 seaTitle.Position = UDim2.new(0, 0, 0, 0)
 seaTitle.BackgroundTransparency = 1
 seaTitle.Text = "THE SEA"
@@ -199,7 +201,59 @@ seaTitle.TextSize = 13
 seaTitle.TextXAlignment = Enum.TextXAlignment.Left
 seaTitle.Parent = seaPage
 
-local waterBtn = makeToggleBtn(seaPage, "Walk on Water: OFF", 38, 44, 13, walkOnWaterEnabled)
+-- عدّاد سرعة القارب الحي
+local meterCard = Instance.new("Frame")
+meterCard.Size = UDim2.new(1, 0, 0, 62)
+meterCard.Position = UDim2.new(0, 0, 0, 30)
+meterCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+meterCard.BorderSizePixel = 0
+meterCard.Parent = seaPage
+addCorner(meterCard, 8)
+addStroke(meterCard, Color3.fromRGB(48, 48, 48), 1)
+
+local speedMeterLabel = Instance.new("TextLabel")
+speedMeterLabel.Size = UDim2.new(1, -16, 0, 24)
+speedMeterLabel.Position = UDim2.new(0, 8, 0, 4)
+speedMeterLabel.BackgroundTransparency = 1
+speedMeterLabel.Text = "Boat Speed Meter: 0 / 200"
+speedMeterLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
+speedMeterLabel.Font = Enum.Font.GothamBold
+speedMeterLabel.TextSize = 12
+speedMeterLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedMeterLabel.Parent = meterCard
+
+local meterBg = Instance.new("Frame")
+meterBg.Size = UDim2.new(1, -16, 0, 12)
+meterBg.Position = UDim2.new(0, 8, 0, 38)
+meterBg.BackgroundColor3 = Color3.fromRGB(36, 36, 36)
+meterBg.BorderSizePixel = 0
+meterBg.Parent = meterCard
+addCorner(meterBg, 6)
+
+local meterFill = Instance.new("Frame")
+meterFill.Size = UDim2.new(0, 0, 1, 0)
+meterFill.BackgroundColor3 = Color3.fromRGB(90, 255, 140)
+meterFill.BorderSizePixel = 0
+meterFill.Parent = meterBg
+addCorner(meterFill, 6)
+
+local waterBtn = makeToggleBtn(seaPage, "Walk on Water: OFF", 104, 42, 13, walkOnWaterEnabled)
+local boatBtn  = makeToggleBtn(seaPage, "Boat Speed: OFF", 154, 42, 13, boatSpeedEnabled)
+
+local boatSpeedLabel
+boatSpeedLabel = makeControlRow(
+    seaPage,
+    string.format("Target Speed: %d / 200", boatSpeed),
+    206,
+    function()
+        boatSpeed = math.max(20, boatSpeed - 20)
+        boatSpeedLabel.Text = string.format("Target Speed: %d / 200", boatSpeed)
+    end,
+    function()
+        boatSpeed = math.min(200, boatSpeed + 20)
+        boatSpeedLabel.Text = string.format("Target Speed: %d / 200", boatSpeed)
+    end
+)
 
 -- عناصر تبويب FAST ATTACK
 local fastAttackBtn = makeToggleBtn(attackPage, "Fast Attack: OFF", 0, 40, 14, fastAttackEnabled)
@@ -312,6 +366,11 @@ waterBtn.MouseButton1Click:Connect(function()
     setToggleStyle(waterBtn, walkOnWaterEnabled, "Walk on Water: ON", "Walk on Water: OFF")
 end)
 
+boatBtn.MouseButton1Click:Connect(function()
+    boatSpeedEnabled = not boatSpeedEnabled
+    setToggleStyle(boatBtn, boatSpeedEnabled, "Boat Speed: ON", "Boat Speed: OFF")
+end)
+
 fastAttackBtn.MouseButton1Click:Connect(function()
     fastAttackEnabled = not fastAttackEnabled
     setToggleStyle(fastAttackBtn, fastAttackEnabled, "Fast Attack: ON", "Fast Attack: OFF")
@@ -358,6 +417,69 @@ local function updateWalkOnWater(root)
         waterPlatform.Position = Vector3.new(root.Position.X, waterLevel - 0.5, root.Position.Z)
     else
         waterPlatform.CanCollide = false
+    end
+end
+
+-- تسريع القارب وعدّاد السرعة (بحد أقصى 200)
+local function getCurrentBoat(character)
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local seat = humanoid and humanoid.SeatPart
+    if seat and seat:IsA("VehicleSeat") then
+        return seat, seat:FindFirstAncestorOfClass("Model")
+    end
+
+    local boatsFolder = Workspace:FindFirstChild("Boats")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if boatsFolder and root then
+        for _, boat in ipairs(boatsFolder:GetChildren()) do
+            local primary = boat.PrimaryPart or boat:FindFirstChildWhichIsA("VehicleSeat", true)
+            if primary and (primary.Position - root.Position).Magnitude <= 25 then
+                local vSeat = boat:FindFirstChildWhichIsA("VehicleSeat", true)
+                if vSeat then
+                    return vSeat, boat
+                end
+            end
+        end
+    end
+
+    return nil, nil
+end
+
+local function updateBoatSpeed(character)
+    local seat, boat = getCurrentBoat(character)
+    if not seat then
+        speedMeterLabel.Text = "Boat Speed Meter: 0 / 200"
+        meterFill.Size = UDim2.new(0, 0, 1, 0)
+        return
+    end
+
+    local horizSpeed = Vector3.new(seat.AssemblyLinearVelocity.X, 0, seat.AssemblyLinearVelocity.Z).Magnitude
+    local displaySpeed = math.clamp(math.floor(horizSpeed + 0.5), 0, 200)
+    speedMeterLabel.Text = string.format("Boat Speed Meter: %d / 200", displaySpeed)
+    meterFill.Size = UDim2.new(displaySpeed / 200, 0, 1, 0)
+
+    if not boatSpeedEnabled then return end
+
+    local clampedSpeed = math.clamp(boatSpeed, 0, 200)
+    seat.MaxSpeed = clampedSpeed
+
+    local look = seat.CFrame.LookVector
+    local throttle = seat.ThrottleFloat
+    if throttle == 0 then
+        throttle = seat.Throttle
+    end
+
+    if math.abs(throttle) > 0.05 then
+        local targetVel = Vector3.new(look.X * clampedSpeed * throttle, seat.AssemblyLinearVelocity.Y, look.Z * clampedSpeed * throttle)
+        seat.AssemblyLinearVelocity = targetVel
+    end
+
+    if boat then
+        for _, part in ipairs(boat:GetDescendants()) do
+            if part:IsA("BodyVelocity") then
+                part.MaxForce = Vector3.new(1e5, 0, 1e5)
+            end
+        end
     end
 end
 
@@ -474,6 +596,7 @@ RunService.Heartbeat:Connect(function()
     if not character or not root or not humanoid or humanoid.Health <= 0 then return end
 
     pcall(updateWalkOnWater, root)
+    pcall(updateBoatSpeed, character)
 
     local tool = getEquippedCombatTool(character)
     if not tool then return end
