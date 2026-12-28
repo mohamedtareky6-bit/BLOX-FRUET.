@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Tiny Square Red ZEZ Icon + YAS/NO Unload Confirmation + TOP-RIGHT X UNLOAD)
+-- ZEZ Blox Fruits Script (Fixed Empty Menu + Tiny ZEZ Icon + Working YAS/NO Unload)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -116,6 +116,7 @@ mainFrame.Size = UDim2.fromOffset(320, 344)
 mainFrame.Position = UDim2.fromOffset(76, 140)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
 mainFrame.Visible = true
 mainFrame.ZIndex = 9
 mainFrame.Parent = screenGui
@@ -151,7 +152,7 @@ unloadBtn.Font = Enum.Font.GothamBold
 unloadBtn.TextSize = 14
 unloadBtn.Text = "✕"
 unloadBtn.BorderSizePixel = 0
-unloadBtn.ZIndex = 12
+unloadBtn.ZIndex = 15
 unloadBtn.Parent = mainFrame
 round(unloadBtn, 7)
 stroke(unloadBtn, Color3.fromRGB(165, 36, 52), 1)
@@ -163,8 +164,9 @@ confirmBackdrop.Size = UDim2.fromScale(1, 1)
 confirmBackdrop.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 confirmBackdrop.BackgroundTransparency = 0.45
 confirmBackdrop.BorderSizePixel = 0
+confirmBackdrop.Active = true
 confirmBackdrop.Visible = false
-confirmBackdrop.ZIndex = 30
+confirmBackdrop.ZIndex = 40
 confirmBackdrop.Parent = mainFrame
 round(confirmBackdrop, 10)
 
@@ -174,8 +176,8 @@ confirmBox.AnchorPoint = Vector2.new(0.5, 0.5)
 confirmBox.Position = UDim2.fromScale(0.5, 0.5)
 confirmBox.BackgroundColor3 = Color3.fromRGB(20, 12, 14)
 confirmBox.BorderSizePixel = 0
-confirmBox.ZIndex = 31
-confirmBackdrop.Parent = confirmBackdrop
+confirmBox.Active = true
+confirmBox.ZIndex = 41
 confirmBox.Parent = confirmBackdrop
 round(confirmBox, 10)
 stroke(confirmBox, Color3.fromRGB(185, 38, 56), 1.4)
@@ -189,7 +191,7 @@ confirmTitle.TextColor3 = Color3.fromRGB(245, 245, 245)
 confirmTitle.Font = Enum.Font.GothamBold
 confirmTitle.TextSize = 13
 confirmTitle.TextWrapped = true
-confirmTitle.ZIndex = 32
+confirmTitle.ZIndex = 42
 confirmTitle.Parent = confirmBox
 
 local yasBtn = Instance.new("TextButton")
@@ -202,7 +204,7 @@ yasBtn.Font = Enum.Font.GothamBold
 yasBtn.TextSize = 13
 yasBtn.Text = "YAS"
 yasBtn.BorderSizePixel = 0
-yasBtn.ZIndex = 32
+yasBtn.ZIndex = 42
 yasBtn.Parent = confirmBox
 round(yasBtn, 8)
 
@@ -216,7 +218,7 @@ noBtn.Font = Enum.Font.GothamBold
 noBtn.TextSize = 13
 noBtn.Text = "NO"
 noBtn.BorderSizePixel = 0
-noBtn.ZIndex = 32
+noBtn.ZIndex = 42
 noBtn.Parent = confirmBox
 round(noBtn, 8)
 
