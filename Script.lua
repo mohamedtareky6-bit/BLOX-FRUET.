@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script (Updated + HamoHub Anti-Lag + Gun Fast Attack)
+-- ZEZ Blox Fruits Script (Square Red ZEZ Icon + Slider Max 300 + THE SEA + FAST ATTACK + QUALITY)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,8 +22,6 @@ local state = {
     autoProximity = true,
     multiTarget = true,
     autoFace = false,
-    gunMode = true,
-    gunAimLock = true,
     walkOnWater = false,
     boatSpeedEnabled = false,
     boatSpeed = 120,
@@ -80,8 +78,6 @@ zezButton.TextColor3 = Color3.fromRGB(255, 32, 48)
 zezButton.TextStrokeColor3 = Color3.fromRGB(70, 0, 8)
 zezButton.TextStrokeTransparency = 0
 zezButton.BorderSizePixel = 0
-zezButton.AutoButtonColor = false
-zezButton.ZIndex = 20
 zezButton.Parent = screenGui
 round(zezButton, 10)
 stroke(zezButton, Color3.fromRGB(255, 32, 48), 2.2, 0.05)
@@ -98,12 +94,11 @@ zezGrad.Parent = zezButton
 -- القائمة الرئيسية
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
-mainFrame.Size = UDim2.new(0, 290, 0, 352)
+mainFrame.Size = UDim2.new(0, 290, 0, 320)
 mainFrame.Position = UDim2.new(0, 100, 0.5, -165)
 mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 mainFrame.BorderSizePixel = 0
 mainFrame.Visible = true
-mainFrame.ZIndex = 15
 mainFrame.Parent = screenGui
 round(mainFrame, 10)
 stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
@@ -116,7 +111,6 @@ seaTabBtn.Font = Enum.Font.GothamBold
 seaTabBtn.TextSize = 11
 seaTabBtn.Text = "THE SEA"
 seaTabBtn.BorderSizePixel = 0
-seaTabBtn.ZIndex = 16
 seaTabBtn.Parent = mainFrame
 round(seaTabBtn, 7)
 
@@ -127,7 +121,6 @@ attackTabBtn.Font = Enum.Font.GothamBold
 attackTabBtn.TextSize = 11
 attackTabBtn.Text = "FAST ATTACK"
 attackTabBtn.BorderSizePixel = 0
-attackTabBtn.ZIndex = 16
 attackTabBtn.Parent = mainFrame
 round(attackTabBtn, 7)
 
@@ -138,7 +131,6 @@ qualityTabBtn.Font = Enum.Font.GothamBold
 qualityTabBtn.TextSize = 11
 qualityTabBtn.Text = "Quality"
 qualityTabBtn.BorderSizePixel = 0
-qualityTabBtn.ZIndex = 16
 qualityTabBtn.Parent = mainFrame
 round(qualityTabBtn, 7)
 
@@ -146,21 +138,18 @@ local seaPage = Instance.new("Frame")
 seaPage.Size = UDim2.new(1, -24, 1, -54)
 seaPage.Position = UDim2.new(0, 12, 0, 48)
 seaPage.BackgroundTransparency = 1
-seaPage.ZIndex = 16
 seaPage.Parent = mainFrame
 
 local attackPage = Instance.new("Frame")
 attackPage.Size = UDim2.new(1, -24, 1, -54)
 attackPage.Position = UDim2.new(0, 12, 0, 48)
 attackPage.BackgroundTransparency = 1
-attackPage.ZIndex = 16
 attackPage.Parent = mainFrame
 
 local qualityPage = Instance.new("Frame")
 qualityPage.Size = UDim2.new(1, -24, 1, -54)
 qualityPage.Position = UDim2.new(0, 12, 0, 48)
 qualityPage.BackgroundTransparency = 1
-qualityPage.ZIndex = 16
 qualityPage.Parent = mainFrame
 
 local function styleToggle(btn, active, onTxt, offTxt)
@@ -177,7 +166,6 @@ local function makeToggle(parent, text, y, h, size, active)
     b.TextSize = size
     b.Text = text
     b.BorderSizePixel = 0
-    b.ZIndex = 17
     b.Parent = parent
     round(b, 8)
     styleToggle(b, active, text, text)
@@ -194,7 +182,6 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 12
     lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.ZIndex = 17
     lbl.Parent = parent
 
     local function smallBtn(txt, xOff)
@@ -207,7 +194,6 @@ local function makeStepper(parent, labelText, y, onMinus, onPlus)
         b.TextSize = 16
         b.Text = txt
         b.BorderSizePixel = 0
-        b.ZIndex = 17
         b.Parent = parent
         round(b, 6)
         return b
@@ -226,7 +212,6 @@ meterCard.Size = UDim2.new(1, 0, 0, 78)
 meterCard.Position = UDim2.new(0, 0, 0, 4)
 meterCard.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 meterCard.BorderSizePixel = 0
-meterCard.ZIndex = 16
 meterCard.Parent = seaPage
 round(meterCard, 8)
 stroke(meterCard, Color3.fromRGB(55, 55, 55), 1)
@@ -240,7 +225,6 @@ speedMeterLabel.TextColor3 = Color3.fromRGB(245, 245, 245)
 speedMeterLabel.Font = Enum.Font.GothamBold
 speedMeterLabel.TextSize = 12
 speedMeterLabel.TextXAlignment = Enum.TextXAlignment.Left
-speedMeterLabel.ZIndex = 17
 speedMeterLabel.Parent = meterCard
 
 local sliderHitbox = Instance.new("TextButton")
@@ -249,7 +233,6 @@ sliderHitbox.Position = UDim2.new(0, 8, 0, 36)
 sliderHitbox.BackgroundTransparency = 1
 sliderHitbox.Text = ""
 sliderHitbox.AutoButtonColor = false
-sliderHitbox.ZIndex = 18
 sliderHitbox.Parent = meterCard
 
 local meterBg = Instance.new("Frame")
@@ -257,7 +240,6 @@ meterBg.Size = UDim2.new(1, 0, 0, 14)
 meterBg.Position = UDim2.new(0, 0, 0.5, -7)
 meterBg.BackgroundColor3 = Color3.fromRGB(38, 38, 38)
 meterBg.BorderSizePixel = 0
-meterBg.ZIndex = 17
 meterBg.Parent = sliderHitbox
 round(meterBg, 7)
 
@@ -265,7 +247,6 @@ local meterFill = Instance.new("Frame")
 meterFill.Size = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 1, 0)
 meterFill.BackgroundColor3 = Color3.fromRGB(255, 36, 54)
 meterFill.BorderSizePixel = 0
-meterFill.ZIndex = 18
 meterFill.Parent = meterBg
 round(meterFill, 7)
 
@@ -275,7 +256,6 @@ sliderKnob.AnchorPoint = Vector2.new(0.5, 0.5)
 sliderKnob.Position = UDim2.new(state.boatSpeed / MAX_BOAT_SPEED, 0, 0.5, 0)
 sliderKnob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 sliderKnob.BorderSizePixel = 0
-sliderKnob.ZIndex = 19
 sliderKnob.Parent = meterBg
 round(sliderKnob, 6)
 
@@ -318,16 +298,14 @@ end)
 local waterBtn = makeToggle(seaPage, "Walk on Water: OFF", 98, 44, 13, false)
 local boatBtn  = makeToggle(seaPage, "Boat Speed: OFF", 154, 44, 13, false)
 
--- FAST ATTACK + GUN
-local fastAttackBtn = makeToggle(attackPage, "Fast Attack: OFF", 0, 38, 13, false)
-local gunModeBtn    = makeToggle(attackPage, "Gun Fast Attack: ON", 44, 32, 12, true)
-local gunAimBtn     = makeToggle(attackPage, "Gun Aim Lock: ON", 82, 32, 12, true)
-local multiBtn      = makeToggle(attackPage, "Multi-Target All: ON", 120, 32, 12, true)
-local proxBtn       = makeToggle(attackPage, "Auto on Proximity: ON", 158, 32, 12, true)
-local faceBtn       = makeToggle(attackPage, "Auto-Face NPC: OFF", 196, 32, 12, false)
+-- FAST ATTACK
+local fastAttackBtn = makeToggle(attackPage, "Fast Attack: OFF", 0, 40, 14, false)
+local multiBtn      = makeToggle(attackPage, "Multi-Target All: ON", 48, 34, 12, true)
+local proxBtn       = makeToggle(attackPage, "Auto on Proximity: ON", 88, 34, 12, true)
+local faceBtn       = makeToggle(attackPage, "Auto-Face NPC: OFF", 128, 34, 12, false)
 
 local speedLabel
-speedLabel = makeStepper(attackPage, "Delay: 0.06s", 236,
+speedLabel = makeStepper(attackPage, "Delay: 0.06s", 174,
     function()
         state.attackDelay = math.max(0.02, tonumber(string.format("%.2f", state.attackDelay - 0.02)))
         speedLabel.Text = string.format("Delay: %.2fs", state.attackDelay)
@@ -339,7 +317,7 @@ speedLabel = makeStepper(attackPage, "Delay: 0.06s", 236,
 )
 
 local rangeLabel
-rangeLabel = makeStepper(attackPage, "Range: 75", 268,
+rangeLabel = makeStepper(attackPage, "Range: 75", 218,
     function()
         state.attackRange = math.max(10, state.attackRange - 10)
         rangeLabel.Text = string.format("Range: %d", state.attackRange)
@@ -350,20 +328,19 @@ rangeLabel = makeStepper(attackPage, "Range: 75", 268,
     end
 )
 
--- Quality: مقلل لاج (أسلوب HamoHub مع استرجاع آمن)
+-- Quality: مقلل لاج متوسط
 local antiLagBtn = makeToggle(qualityPage, "Anti-Lag (Medium): OFF", 8, 46, 13, false)
 
 local qualityInfo = Instance.new("TextLabel")
-qualityInfo.Size = UDim2.new(1, 0, 0, 74)
+qualityInfo.Size = UDim2.new(1, 0, 0, 66)
 qualityInfo.Position = UDim2.new(0, 0, 0, 64)
 qualityInfo.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-qualityInfo.Text = "HamoHub Anti-Lag: disables shadows & fog, sets SmoothPlastic, hides decals/particles in batches, restores on OFF."
+qualityInfo.Text = "Medium reduction only: trims emitter rates (~50%), keeps main visuals & water intact."
 qualityInfo.TextWrapped = true
 qualityInfo.TextColor3 = Color3.fromRGB(185, 185, 185)
 qualityInfo.Font = Enum.Font.Gotham
 qualityInfo.TextSize = 11
 qualityInfo.BorderSizePixel = 0
-qualityInfo.ZIndex = 17
 qualityInfo.Parent = qualityPage
 round(qualityInfo, 8)
 
@@ -388,7 +365,7 @@ seaTabBtn.MouseButton1Click:Connect(function() state.activeTab = "THE SEA"; refr
 attackTabBtn.MouseButton1Click:Connect(function() state.activeTab = "FAST ATTACK"; refreshTabs() end)
 qualityTabBtn.MouseButton1Click:Connect(function() state.activeTab = "Quality"; refreshTabs() end)
 
--- سحب الأيقونة وفتح/إغلاق القائمة
+-- سحب الأيقونة
 local dragging, dragInput, dragStart, startPos, moved
 zezButton.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -409,7 +386,7 @@ end)
 UserInputService.InputChanged:Connect(function(input)
     if input == dragInput and dragging then
         local d = input.Position - dragStart
-        if d.Magnitude > 8 then moved = true end
+        if d.Magnitude > 6 then moved = true end
         zezButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
         mainFrame.Position = UDim2.new(zezButton.Position.X.Scale, zezButton.Position.X.Offset + 80, zezButton.Position.Y.Scale, zezButton.Position.Y.Offset)
     end
@@ -418,110 +395,79 @@ zezButton.MouseButton1Click:Connect(function()
     if not moved then mainFrame.Visible = not mainFrame.Visible end
 end)
 
--- Anti-Lag (مأخوذ من HamoHub + حفظ واسترجاع + دفعات لتفادي التجميد)
-local antiLagToken = 0
-local savedLighting = {
-    GlobalShadows = nil,
-    FogEnd = nil
-}
-local savedItems = {}
+-- مقلل لاج متوسط (قابل للاسترجاع)
+local savedRates = {}
+local savedEffects = {}
+local savedQuality = nil
 
-local function applyAntiLag(enable)
-    antiLagToken += 1
-    local myToken = antiLagToken
-
-    if enable then
-        pcall(function()
-            if savedLighting.GlobalShadows == nil then
-                savedLighting.GlobalShadows = Lighting.GlobalShadows
-            end
-            if savedLighting.FogEnd == nil then
-                savedLighting.FogEnd = Lighting.FogEnd
-            end
-            Lighting.GlobalShadows = false
-            Lighting.FogEnd = 9e9
-        end)
-
-        task.spawn(function()
-            local descendants = Workspace:GetDescendants()
-            for i, v in ipairs(descendants) do
-                if antiLagToken ~= myToken or not state.antiLagMedium then return end
-                if v and v.Parent then
-                    if v:IsA("BasePart") then
-                        if savedItems[v] == nil then
-                            savedItems[v] = {
-                                kind = "part",
-                                Material = v.Material,
-                                Reflectance = v.Reflectance
-                            }
-                        end
-                        pcall(function()
-                            v.Material = Enum.Material.SmoothPlastic
-                            v.Reflectance = 0
-                        end)
-                    elseif v:IsA("Decal") or v:IsA("Texture") then
-                        if savedItems[v] == nil then
-                            savedItems[v] = {
-                                kind = "tex",
-                                Transparency = v.Transparency
-                            }
-                        end
-                        pcall(function()
-                            v.Transparency = 1
-                        end)
-                    elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then
-                        if savedItems[v] == nil then
-                            savedItems[v] = {
-                                kind = "fx",
-                                Enabled = v.Enabled
-                            }
-                        end
-                        pcall(function()
-                            v.Enabled = false
-                        end)
-                    end
+local function applyMediumAntiLag(enable)
+    pcall(function()
+        local settingsObj = settings and settings()
+        local renderSettings = settingsObj and settingsObj:FindFirstChild("Rendering")
+        if renderSettings and renderSettings:FindFirstChild("QualityLevel") then
+            if enable then
+                if savedQuality == nil then
+                    savedQuality = renderSettings.QualityLevel
                 end
-                if i % 250 == 0 then
-                    task.wait()
-                end
-            end
-        end)
-    else
-        pcall(function()
-            if savedLighting.GlobalShadows ~= nil then
-                Lighting.GlobalShadows = savedLighting.GlobalShadows
-            end
-            if savedLighting.FogEnd ~= nil then
-                Lighting.FogEnd = savedLighting.FogEnd
-            end
-        end)
-
-        for obj, data in pairs(savedItems) do
-            if obj and obj.Parent then
-                if data.kind == "part" then
-                    pcall(function()
-                        obj.Material = data.Material
-                        obj.Reflectance = data.Reflectance
-                    end)
-                elseif data.kind == "tex" then
-                    pcall(function()
-                        obj.Transparency = data.Transparency
-                    end)
-                elseif data.kind == "fx" then
-                    pcall(function()
-                        obj.Enabled = data.Enabled
-                    end)
-                end
+                renderSettings.QualityLevel = Enum.QualityLevel.Level05
+            elseif savedQuality ~= nil then
+                renderSettings.QualityLevel = savedQuality
+                savedQuality = nil
             end
         end
-        table.clear(savedItems)
+    end)
+
+    if enable then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("ParticleEmitter") then
+                if savedRates[obj] == nil then
+                    savedRates[obj] = obj.Rate
+                end
+                pcall(function()
+                    obj.Rate = math.max(1, math.floor(savedRates[obj] * 0.5))
+                end)
+            elseif obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Sparkles") or obj:IsA("Fire") or obj:IsA("Smoke") then
+                if savedEffects[obj] == nil then
+                    savedEffects[obj] = obj.Enabled
+                end
+                pcall(function()
+                    if obj:IsA("Trail") or obj:IsA("Beam") then
+                        obj.Enabled = false
+                    else
+                        obj.Enabled = savedEffects[obj]
+                    end
+                end)
+            end
+        end
+
+        pcall(function()
+            Lighting.GlobalShadows = false
+        end)
+    else
+        for obj, rate in pairs(savedRates) do
+            if obj and obj.Parent then
+                pcall(function() obj.Rate = rate end)
+            end
+        end
+        table.clear(savedRates)
+
+        for obj, enabled in pairs(savedEffects) do
+            if obj and obj.Parent then
+                pcall(function() obj.Enabled = enabled end)
+            end
+        end
+        table.clear(savedEffects)
+
+        pcall(function()
+            Lighting.GlobalShadows = true
+        end)
     end
 end
 
 antiLagBtn.MouseButton1Click:Connect(function()
     state.antiLagMedium = not state.antiLagMedium
     styleToggle(antiLagBtn, state.antiLagMedium, "Anti-Lag (Medium): ON", "Anti-Lag (Medium): OFF")
-    applyAntiLag(state.antiLagMedium)
+    applyMediumAntiLag(state.antiLagMedium)
 end)
 
 waterBtn.MouseButton1Click:Connect(function()
@@ -535,14 +481,6 @@ end)
 fastAttackBtn.MouseButton1Click:Connect(function()
     state.fastAttack = not state.fastAttack
     styleToggle(fastAttackBtn, state.fastAttack, "Fast Attack: ON", "Fast Attack: OFF")
-end)
-gunModeBtn.MouseButton1Click:Connect(function()
-    state.gunMode = not state.gunMode
-    styleToggle(gunModeBtn, state.gunMode, "Gun Fast Attack: ON", "Gun Fast Attack: OFF")
-end)
-gunAimBtn.MouseButton1Click:Connect(function()
-    state.gunAimLock = not state.gunAimLock
-    styleToggle(gunAimBtn, state.gunAimLock, "Gun Aim Lock: ON", "Gun Aim Lock: OFF")
 end)
 multiBtn.MouseButton1Click:Connect(function()
     state.multiTarget = not state.multiTarget
@@ -633,23 +571,6 @@ local function updateBoat(character)
     end
 end
 
--- التعرف على الـ Gun
-local function isGunTool(tool)
-    if not tool or not tool:IsA("Tool") then return false end
-    local tip = string.lower(tostring(tool.ToolTip or ""))
-    local name = string.lower(tostring(tool.Name or ""))
-    if string.find(tip, "gun", 1, true) or string.find(name, "gun", 1, true)
-        or string.find(name, "pistol", 1, true) or string.find(name, "rifle", 1, true)
-        or string.find(name, "musket", 1, true) or string.find(name, "cannon", 1, true)
-        or string.find(name, "bow", 1, true) or string.find(name, "slingshot", 1, true) then
-        return true
-    end
-    if tool:FindFirstChild("RemoteEvent") or tool:FindFirstChild("Shoot") then
-        return true
-    end
-    return false
-end
-
 -- الهجوم
 local function getTargets(origin)
     local out = {}
@@ -674,16 +595,8 @@ local function getTargets(origin)
     return out
 end
 
-local function clickTool(tool, isGun)
-    if isGun and state.gunAimLock and camera then
-        local vp = camera.ViewportSize
-        if vim and not UserInputService.TouchEnabled then
-            pcall(function()
-                vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, true, game, 1)
-                vim:SendMouseButtonEvent(vp.X * 0.5, vp.Y * 0.5, 0, false, game, 1)
-            end)
-        end
-    elseif not UserInputService.TouchEnabled then
+local function clickTool(tool)
+    if not UserInputService.TouchEnabled then
         if type(mouse1click) == "function" then pcall(mouse1click) end
         if vim then
             pcall(function()
@@ -703,21 +616,10 @@ local function doAttack(targets, tool)
 
     targetIndex = (targetIndex % #targets) + 1
     local focus = state.multiTarget and targets[targetIndex] or targets[1]
-    local isGun = isGunTool(tool)
 
-    if (state.autoFace or (isGun and state.gunAimLock)) and focus and focus.part then
+    if state.autoFace and focus and focus.part then
         local look = Vector3.new(focus.part.Position.X, root.Position.Y, focus.part.Position.Z)
         root.CFrame = CFrame.lookAt(root.Position, look)
-    end
-
-    if isGun then
-        if not state.gunMode then return end
-        local remote = tool:FindFirstChildWhichIsA("RemoteEvent", true)
-        if remote and focus and focus.part then
-            pcall(function() remote:FireServer(focus.part.Position) end)
-        end
-        clickTool(tool, true)
-        return
     end
 
     local net = ReplicatedStorage:FindFirstChild("Modules")
@@ -739,7 +641,7 @@ local function doAttack(targets, tool)
         end
     end
 
-    clickTool(tool, false)
+    clickTool(tool)
 end
 
 RunService.Heartbeat:Connect(function()
@@ -757,9 +659,8 @@ RunService.Heartbeat:Connect(function()
     local targets = getTargets(root.Position)
     if not ((state.fastAttack or state.autoProximity) and #targets > 0) then return end
 
-    local delayTime = isGunTool(tool) and math.max(state.attackDelay, 0.08) or state.attackDelay
     local now = os.clock()
-    if now - lastAttack >= delayTime then
+    if now - lastAttack >= state.attackDelay then
         lastAttack = now
         pcall(doAttack, targets, tool)
     end
