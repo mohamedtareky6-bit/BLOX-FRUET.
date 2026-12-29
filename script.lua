@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script + Admin Bypass (Mohamed_777722) + English Login Gate + Auto-Session
+-- ZEZ Blox Fruits Script + Admin Bypass (Mohamed_777722) + Co-Admin Bypass (Ahmed235k123) + Case-Insensitive Password
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,12 +8,14 @@ local Lighting = game:GetService("Lighting")
 local HttpService = game:GetService("HttpService")
 
 local ADMIN_NAME = "Mohamed_777722"
+local CO_ADMIN_NAME = "Ahmed235k123"
 local DEFAULT_PASSWORD = "KING"
-local AUTH_CONFIG_FILE = "ZEZ_AuthConfig.json"
 local SESSION_FILE = "ZEZ_AuthSession.json"
 
 local player = Players.LocalPlayer
 local isAdmin = (player.Name == ADMIN_NAME)
+local isCoAdmin = (player.Name == CO_ADMIN_NAME)
+local hasBypass = isAdmin or isCoAdmin
 local camera = Workspace.CurrentCamera
 
 local vim = nil
@@ -46,9 +48,8 @@ local function writeJsonFile(path, data)
 	end
 end
 
--- إعدادات الباسورد الحالي
-local authConfig = readJsonFile(AUTH_CONFIG_FILE) or { password = DEFAULT_PASSWORD }
-local currentPassword = (type(authConfig.password) == "string" and authConfig.password ~= "") and authConfig.password or DEFAULT_PASSWORD
+-- الباسورد الحالي يُقرأ مباشرة من الكود (غير حساس لحالة الأحرف)
+local currentPasswordLower = string.lower(DEFAULT_PASSWORD)
 
 -- جلسة المستخدم الحالية (تظل صالحة ما دام الباسورد لم يتغير)
 local savedSession = readJsonFile(SESSION_FILE)
@@ -56,7 +57,7 @@ local hasValidSavedSession = (
 	type(savedSession) == "table"
 	and savedSession.userId == player.UserId
 	and type(savedSession.password) == "string"
-	and savedSession.password == currentPassword
+	and string.lower(savedSession.password) == currentPasswordLower
 )
 
 local state = {
@@ -145,16 +146,16 @@ zezButton.BackgroundColor3, zezButton.TextColor3 = Color3.fromRGB(28, 6, 10), Co
 zezButton.Font, zezButton.TextSize, zezButton.Text, zezButton.BorderSizePixel = Enum.Font.SourceSansBold, 14, "ZEZ", 0
 zezButton.Parent = screenGui; round(zezButton, 7); stroke(zezButton, Color3.fromRGB(255, 32, 48), 1.6, 0.05)
 
--- القائمة الرئيسية (مقفولة لغير الأدمن حتى تسجيل الدخول)
+-- القائمة الرئيسية (مقفولة لغير الأدمن ومساعده حتى تسجيل الدخول)
 local mainFrame = Instance.new("Frame")
 mainFrame.Size, mainFrame.Position = UDim2.fromOffset(320, 384), UDim2.fromOffset(72, 140)
 mainFrame.BackgroundColor3, mainFrame.BorderSizePixel, mainFrame.Active, mainFrame.Visible = Color3.fromRGB(12, 12, 12), 0, true, false
 mainFrame.Parent = screenGui; round(mainFrame, 10); stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
--- شاشة تسجيل الدخول (لا تظهر للأدمن Mohamed_777722)
+-- شاشة تسجيل الدخول (لا تظهر لـ Mohamed_777722 ولا لـ Ahmed235k123)
 local gateFrame = Instance.new("Frame")
 gateFrame.Size, gateFrame.AnchorPoint, gateFrame.Position = UDim2.fromOffset(356, 224), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-gateFrame.BackgroundColor3, gateFrame.BorderSizePixel, gateFrame.Active, gateFrame.Visible = Color3.fromRGB(16, 14, 16), 0, true, (not isAdmin)
+gateFrame.BackgroundColor3, gateFrame.BorderSizePixel, gateFrame.Active, gateFrame.Visible = Color3.fromRGB(16, 14, 16), 0, true, (not hasBypass)
 gateFrame.Parent = screenGui; round(gateFrame, 12); stroke(gateFrame, Color3.fromRGB(255, 36, 54), 1.5)
 
 local gateTitle = Instance.new("TextLabel")
@@ -455,10 +456,10 @@ local function unlockAfterLogin()
 	positionMainNearIcon()
 end
 
--- التحقق الصارم من يوزر الحساب الحالي في روبلوكس + الباسورد الحالي
+-- التحقق الصارم من يوزر الحساب الحالي في روبلوكس + الباسورد الحالي (كابيتل أو سمول)
 local function attemptLogin()
 	local enteredUser = string.gsub(gateBox.Text or "", "%s+", "")
-	local enteredPass = passBox.Text or ""
+	local enteredPass = string.lower(string.gsub(passBox.Text or "", "%s+", ""))
 
 	if enteredUser == "" or string.lower(enteredUser) ~= string.lower(player.Name) then
 		gateStatus.Text = "Access denied: Enter your exact Roblox username."
@@ -467,7 +468,7 @@ local function attemptLogin()
 		gateFrame.Visible = true
 		return
 	end
-	if enteredPass ~= currentPassword then
+	if enteredPass ~= currentPasswordLower then
 		gateStatus.Text = "Wrong password! Access denied."
 		passBox.Text = ""
 		isLoggedIn = false
@@ -476,11 +477,11 @@ local function attemptLogin()
 		return
 	end
 
-	writeJsonFile(SESSION_FILE, { userId = player.UserId, name = player.Name, password = currentPassword })
+	writeJsonFile(SESSION_FILE, { userId = player.UserId, name = player.Name, password = currentPasswordLower })
 	unlockAfterLogin()
 end
 
-if isAdmin or hasValidSavedSession then
+if hasBypass or hasValidSavedSession then
 	unlockAfterLogin()
 end
 
