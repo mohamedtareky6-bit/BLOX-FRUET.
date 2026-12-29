@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script + Strict Username Gate + Admin-Only Logged Users List (Mohamed_777722)
+-- ZEZ Blox Fruits Script + Strict Username & Password Gate (KING) + Admin-Only Logged Users List (Mohamed_777722)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,6 +8,7 @@ local Lighting = game:GetService("Lighting")
 local HttpService = game:GetService("HttpService")
 
 local ADMIN_NAME = "Mohamed_777722"
+local REQUIRED_PASSWORD = "KING"
 local LOG_FILE = "ZEZ_LoggedUsers.json"
 
 local player = Players.LocalPlayer
@@ -152,9 +153,9 @@ mainFrame.Size, mainFrame.Position = UDim2.fromOffset(320, 384), UDim2.fromOffse
 mainFrame.BackgroundColor3, mainFrame.BorderSizePixel, mainFrame.Active, mainFrame.Visible = Color3.fromRGB(12, 12, 12), 0, true, false
 mainFrame.Parent = screenGui; round(mainFrame, 10); stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
--- شاشة تسجيل الدخول الإجبارية باليوزر نيم
+-- شاشة تسجيل الدخول الإجبارية (يوزر نيم + باسورد)
 local gateFrame = Instance.new("Frame")
-gateFrame.Size, gateFrame.AnchorPoint, gateFrame.Position = UDim2.fromOffset(320, 212), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+gateFrame.Size, gateFrame.AnchorPoint, gateFrame.Position = UDim2.fromOffset(356, 224), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 gateFrame.BackgroundColor3, gateFrame.BorderSizePixel, gateFrame.Active, gateFrame.Visible = Color3.fromRGB(16, 14, 16), 0, true, true
 gateFrame.Parent = screenGui; round(gateFrame, 12); stroke(gateFrame, Color3.fromRGB(255, 36, 54), 1.5)
 
@@ -169,19 +170,25 @@ gateNote.Text, gateNote.TextColor3, gateNote.Font, gateNote.TextSize = "Enter yo
 gateNote.Parent = gateFrame
 
 local gateBox = Instance.new("TextBox")
-gateBox.Size, gateBox.Position = UDim2.new(1, -28, 0, 42), UDim2.fromOffset(14, 68)
+gateBox.Size, gateBox.Position = UDim2.new(0.62, -18, 0, 42), UDim2.fromOffset(14, 70)
 gateBox.BackgroundColor3, gateBox.TextColor3, gateBox.PlaceholderText = Color3.fromRGB(28, 28, 32), Color3.new(1, 1, 1), "Enter your username in Roblox"
-gateBox.Font, gateBox.TextSize, gateBox.ClearTextOnFocus, gateBox.BorderSizePixel = Enum.Font.SourceSansBold, 15, false, 0
+gateBox.Font, gateBox.TextSize, gateBox.ClearTextOnFocus, gateBox.BorderSizePixel = Enum.Font.SourceSansBold, 14, false, 0
 gateBox.Parent = gateFrame; round(gateBox, 8); stroke(gateBox, Color3.fromRGB(80, 80, 90), 1)
 
+local passBox = Instance.new("TextBox")
+passBox.Size, passBox.Position = UDim2.new(0.38, -8, 0, 42), UDim2.new(0.62, 4, 0, 70)
+passBox.BackgroundColor3, passBox.TextColor3, passBox.PlaceholderText = Color3.fromRGB(28, 28, 32), Color3.new(1, 1, 1), "Password"
+passBox.Font, passBox.TextSize, passBox.ClearTextOnFocus, passBox.BorderSizePixel = Enum.Font.SourceSansBold, 14, false, 0
+passBox.Parent = gateFrame; round(passBox, 8); stroke(passBox, Color3.fromRGB(80, 80, 90), 1)
+
 local gateStatus = Instance.new("TextLabel")
-gateStatus.Size, gateStatus.Position, gateStatus.BackgroundTransparency = UDim2.new(1, -28, 0, 30), UDim2.fromOffset(14, 116), 1
+gateStatus.Size, gateStatus.Position, gateStatus.BackgroundTransparency = UDim2.new(1, -28, 0, 34), UDim2.fromOffset(14, 120), 1
 gateStatus.TextColor3, gateStatus.Font, gateStatus.TextSize, gateStatus.TextWrapped = Color3.fromRGB(255, 120, 120), Enum.Font.SourceSansBold, 13, true
-gateStatus.Text = "لازم تكتب يوزر حسابك الحالي في اللعبة عشان تدخل."
+gateStatus.Text = "لازم تكتب يوزر حسابك والباسورد الصح عشان تدخل."
 gateStatus.Parent = gateFrame
 
 local gateBtn = Instance.new("TextButton")
-gateBtn.Size, gateBtn.Position = UDim2.new(1, -28, 0, 40), UDim2.fromOffset(14, 154)
+gateBtn.Size, gateBtn.Position = UDim2.new(1, -28, 0, 42), UDim2.fromOffset(14, 164)
 gateBtn.BackgroundColor3, gateBtn.TextColor3, gateBtn.Text, gateBtn.BorderSizePixel = Color3.fromRGB(165, 24, 42), Color3.new(1, 1, 1), "دخول", 0
 gateBtn.Font, gateBtn.TextSize = Enum.Font.SourceSansBold, 16; gateBtn.Parent = gateFrame; round(gateBtn, 8)
 
@@ -497,23 +504,33 @@ if isAdmin then
 	end
 end
 
--- التحقق الصارم من يوزر الحساب الحالي في روبلوكس
+-- التحقق الصارم من يوزر الحساب الحالي في روبلوكس + الباسورد KING
 local function attemptLogin()
-	local entered = string.gsub(gateBox.Text or "", "%s+", "")
-	if entered == "" then
+	local enteredUser = string.gsub(gateBox.Text or "", "%s+", "")
+	local enteredPass = string.gsub(passBox.Text or "", "%s+", "")
+
+	if enteredUser == "" then
 		gateStatus.Text = "ممنوع الدخول: Enter your username in Roblox"
 		isLoggedIn = false
 		mainFrame.Visible = false
 		gateFrame.Visible = true
 		return
 	end
-	if string.lower(entered) ~= string.lower(player.Name) then
+	if string.lower(enteredUser) ~= string.lower(player.Name) then
 		gateStatus.Text = "اليوزر غلط! لازم يطابق حسابك في اللعبة."
 		isLoggedIn = false
 		mainFrame.Visible = false
 		gateFrame.Visible = true
 		return
 	end
+	if enteredPass ~= REQUIRED_PASSWORD then
+		gateStatus.Text = "الباسورد غلط! ممنوع الدخول."
+		isLoggedIn = false
+		mainFrame.Visible = false
+		gateFrame.Visible = true
+		return
+	end
+
 	isLoggedIn = true
 	recordLogin(player)
 	gateFrame.Visible = false
@@ -525,6 +542,11 @@ end
 
 bindClick(gateBtn, attemptLogin)
 gateBox.FocusLost:Connect(function(enterPressed)
+	if enterPressed and not scriptUnloaded then
+		attemptLogin()
+	end
+end)
+passBox.FocusLost:Connect(function(enterPressed)
 	if enterPressed and not scriptUnloaded then
 		attemptLogin()
 	end
