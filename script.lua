@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script + Strict Username & Password Gate + Auto-Session Until Password Change + Admin Password Changer
+-- ZEZ Blox Fruits Script + Admin Bypass + Up to 3 Co-Admins + Password Changer
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,13 +8,15 @@ local Lighting = game:GetService("Lighting")
 local HttpService = game:GetService("HttpService")
 
 local ADMIN_NAME = "Mohamed_777722"
+local MAX_CO_ADMINS = 3
 local DEFAULT_PASSWORD = "KING"
 local LOG_FILE = "ZEZ_LoggedUsers.json"
 local AUTH_CONFIG_FILE = "ZEZ_AuthConfig.json"
 local SESSION_FILE = "ZEZ_AuthSession.json"
+local CO_ADMINS_FILE = "ZEZ_CoAdmins.json"
 
 local player = Players.LocalPlayer
-local isAdmin = (player.Name == ADMIN_NAME)
+local isMainAdmin = (player.Name == ADMIN_NAME)
 local camera = Workspace.CurrentCamera
 
 local vim = nil
@@ -54,6 +56,38 @@ local currentPassword = (type(authConfig.password) == "string" and authConfig.pa
 local function savePassword(newPass)
 	currentPassword = newPass
 	writeJsonFile(AUTH_CONFIG_FILE, { password = currentPassword })
+end
+
+-- مساعدو الأدمن (بحد أقصى 3)
+local coAdmins = readJsonFile(CO_ADMINS_FILE) or {}
+
+local function countCoAdmins()
+	local n = 0
+	for _ in pairs(coAdmins) do n += 1 end
+	return n
+end
+
+local function isCoAdminUserId(userId)
+	return coAdmins[tostring(userId)] ~= nil
+end
+
+local isCoAdmin = isCoAdminUserId(player.UserId)
+local hasAdminPanel = isMainAdmin or isCoAdmin
+
+local function toggleCoAdmin(entry)
+	if not isMainAdmin or type(entry) ~= "table" or not entry.userId then return false, "Only main admin can edit co-admins" end
+	local key = tostring(entry.userId)
+	if coAdmins[key] then
+		coAdmins[key] = nil
+		writeJsonFile(CO_ADMINS_FILE, coAdmins)
+		return true, "Removed Co-Admin"
+	end
+	if countCoAdmins() >= MAX_CO_ADMINS then
+		return false, "Max 3 Co-Admins reached"
+	end
+	coAdmins[key] = { name = tostring(entry.name or key), userId = entry.userId }
+	writeJsonFile(CO_ADMINS_FILE, coAdmins)
+	return true, "Added Co-Admin"
 end
 
 -- سجل المستخدمين الذين سجلوا باليوزر نيم
@@ -166,16 +200,16 @@ zezButton.BackgroundColor3, zezButton.TextColor3 = Color3.fromRGB(28, 6, 10), Co
 zezButton.Font, zezButton.TextSize, zezButton.Text, zezButton.BorderSizePixel = Enum.Font.SourceSansBold, 14, "ZEZ", 0
 zezButton.Parent = screenGui; round(zezButton, 7); stroke(zezButton, Color3.fromRGB(255, 32, 48), 1.6, 0.05)
 
--- القائمة الرئيسية (مقفولة حتى تسجيل الدخول الإجباري)
+-- القائمة الرئيسية (مقفولة لغير الأدمن ومساعديه حتى تسجيل الدخول)
 local mainFrame = Instance.new("Frame")
 mainFrame.Size, mainFrame.Position = UDim2.fromOffset(320, 384), UDim2.fromOffset(72, 140)
 mainFrame.BackgroundColor3, mainFrame.BorderSizePixel, mainFrame.Active, mainFrame.Visible = Color3.fromRGB(12, 12, 12), 0, true, false
 mainFrame.Parent = screenGui; round(mainFrame, 10); stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
--- شاشة تسجيل الدخول الإجبارية (يوزر نيم + باسورد بدون كلمة TextBox)
+-- شاشة تسجيل الدخول (لا تظهر للأدمن ولا لمساعديه)
 local gateFrame = Instance.new("Frame")
 gateFrame.Size, gateFrame.AnchorPoint, gateFrame.Position = UDim2.fromOffset(356, 224), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-gateFrame.BackgroundColor3, gateFrame.BorderSizePixel, gateFrame.Active, gateFrame.Visible = Color3.fromRGB(16, 14, 16), 0, true, true
+gateFrame.BackgroundColor3, gateFrame.BorderSizePixel, gateFrame.Active, gateFrame.Visible = Color3.fromRGB(16, 14, 16), 0, true, (not hasAdminPanel)
 gateFrame.Parent = screenGui; round(gateFrame, 12); stroke(gateFrame, Color3.fromRGB(255, 36, 54), 1.5)
 
 local gateTitle = Instance.new("TextLabel")
@@ -203,12 +237,12 @@ passBox.Parent = gateFrame; round(passBox, 8); stroke(passBox, Color3.fromRGB(80
 local gateStatus = Instance.new("TextLabel")
 gateStatus.Size, gateStatus.Position, gateStatus.BackgroundTransparency = UDim2.new(1, -28, 0, 34), UDim2.fromOffset(14, 120), 1
 gateStatus.TextColor3, gateStatus.Font, gateStatus.TextSize, gateStatus.TextWrapped = Color3.fromRGB(255, 120, 120), Enum.Font.SourceSansBold, 13, true
-gateStatus.Text = "لازم تكتب يوزر حسابك والباسورد الصح عشان تدخل."
+gateStatus.Text = "Enter your exact Roblox username and password."
 gateStatus.Parent = gateFrame
 
 local gateBtn = Instance.new("TextButton")
 gateBtn.Size, gateBtn.Position = UDim2.new(1, -28, 0, 42), UDim2.fromOffset(14, 164)
-gateBtn.BackgroundColor3, gateBtn.TextColor3, gateBtn.Text, gateBtn.BorderSizePixel = Color3.fromRGB(165, 24, 42), Color3.new(1, 1, 1), "دخول", 0
+gateBtn.BackgroundColor3, gateBtn.TextColor3, gateBtn.Text, gateBtn.BorderSizePixel = Color3.fromRGB(165, 24, 42), Color3.new(1, 1, 1), "Login", 0
 gateBtn.Font, gateBtn.TextSize = Enum.Font.SourceSansBold, 16; gateBtn.Parent = gateFrame; round(gateBtn, 8)
 
 local function positionMainNearIcon()
@@ -244,10 +278,10 @@ local function makeConfirmBtn(txt, xScale, col, txtCol, fn)
 	b.Font, b.TextSize = Enum.Font.SourceSansBold, 16; b.Parent = confirmFrame; round(b, 8); bindClick(b, fn)
 end
 
--- التبويبات والصفحات (ADMIN يظهر فقط لـ Mohamed_777722)
+-- التبويبات والصفحات (ADMIN يظهر للأدمن الأساسي ومساعديه الـ 3 فقط)
 local tabs, pages = {}, {}
 local tabNames = { "THE SEA", "FAST ATTACK", "PVP", "Quality" }
-if isAdmin then table.insert(tabNames, "ADMIN") end
+if hasAdminPanel then table.insert(tabNames, "ADMIN") end
 
 local countTabs = #tabNames
 for idx, name in ipairs(tabNames) do
@@ -355,7 +389,7 @@ local function refreshTabs()
 			active and Color3.fromRGB(68, 16, 24) or Color3.fromRGB(20, 20, 20),
 			active and Color3.fromRGB(255, 90, 105) or Color3.fromRGB(150, 150, 150)
 	end
-	if show and isAdmin and state.activeTab == "ADMIN" and refreshAdminList then refreshAdminList() end
+	if show and hasAdminPanel and state.activeTab == "ADMIN" and refreshAdminList then refreshAdminList() end
 end
 refreshTabs()
 for name, t in pairs(tabs) do bindClick(t, function() state.activeTab = name; refreshTabs() end) end
@@ -470,15 +504,15 @@ qInfo.Size, qInfo.Position, qInfo.BackgroundColor3, qInfo.BorderSizePixel = UDim
 qInfo.Text, qInfo.TextWrapped, qInfo.TextColor3, qInfo.Font, qInfo.TextSize = "Instant-Boot Ultra-Lite Anti-Lag.", true, Color3.fromRGB(185, 185, 185), Enum.Font.SourceSans, 14
 qInfo.Parent = qualityPage; round(qInfo, 8)
 
--- ADMIN (قائمة المسجلين + خانة تغيير الباسورد لـ Mohamed_777722 فقط)
-if isAdmin then
+-- ADMIN (قائمة المسجلين + تغيير الباسورد + تعيين حتى 3 مساعدين أدمن للأدمن الأساسي)
+if hasAdminPanel then
 	local adminPage = pages["ADMIN"]
 	local header = Instance.new("TextLabel")
 	header.Size, header.Position, header.BackgroundColor3, header.BorderSizePixel =
 		UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 0), Color3.fromRGB(24, 16, 20), 0
 	header.TextColor3, header.Font, header.TextSize, header.TextWrapped =
 		Color3.fromRGB(255, 220, 225), Enum.Font.SourceSansBold, 12, true
-	header.Text = string.format("Admin: %s | Logged Users", player.Name)
+	header.Text = string.format("%s | Co-Admins: %d/%d", isMainAdmin and "Admin" or "Co-Admin", countCoAdmins(), MAX_CO_ADMINS)
 	header.Parent = adminPage; round(header, 8); stroke(header, Color3.fromRGB(120, 35, 45), 1)
 
 	local passChangeBox = Instance.new("TextBox")
@@ -530,21 +564,37 @@ if isAdmin then
 		end
 		table.sort(entries, function(a, b) return tostring(a.name) < tostring(b.name) end)
 
-		header.Text = string.format("Admin: %s | Users: %d", player.Name, #entries)
+		header.Text = string.format("%s | Users: %d | Co-Admins: %d/%d",
+			isMainAdmin and "Admin" or "Co-Admin", #entries, countCoAdmins(), MAX_CO_ADMINS)
 
 		for _, entry in ipairs(entries) do
 			local row = Instance.new("Frame")
 			row.Size, row.BackgroundColor3, row.BorderSizePixel = UDim2.new(1, -8, 0, 44), Color3.fromRGB(28, 28, 28), 0
 			row.Parent = listFrame; round(row, 6)
 
+			local isEntryCoAdmin = isCoAdminUserId(entry.userId)
 			local lbl = Instance.new("TextLabel")
-			lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, -14, 1, 0), UDim2.fromOffset(8, 0), 1
+			lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, (isMainAdmin and entry.name ~= ADMIN_NAME) and -92 or -14, 1, 0), UDim2.fromOffset(8, 0), 1
 			lbl.TextXAlignment, lbl.Font, lbl.TextSize, lbl.TextWrapped =
-				Enum.TextXAlignment.Left, Enum.Font.SourceSansBold, 12, true
-			lbl.TextColor3 = Color3.fromRGB(235, 235, 235)
-			lbl.Text = string.format("%s (ID: %s) | x%d\n%s",
-				tostring(entry.name), tostring(entry.userId or "?"), tonumber(entry.count) or 1, tostring(entry.lastLogin or ""))
+				Enum.TextXAlignment.Left, Enum.Font.SourceSansBold, 11, true
+			lbl.TextColor3 = isEntryCoAdmin and Color3.fromRGB(255, 210, 90) or Color3.fromRGB(235, 235, 235)
+			lbl.Text = string.format("%s%s | x%d\nID: %s",
+				tostring(entry.name), isEntryCoAdmin and " [Co-Admin]" or "", tonumber(entry.count) or 1, tostring(entry.userId or "?"))
 			lbl.Parent = row
+
+			if isMainAdmin and entry.name ~= ADMIN_NAME then
+				local btn = Instance.new("TextButton")
+				btn.Size, btn.Position = UDim2.fromOffset(78, 28), UDim2.new(1, -84, 0.5, -14)
+				btn.BackgroundColor3 = isEntryCoAdmin and Color3.fromRGB(95, 28, 36) or Color3.fromRGB(32, 68, 44)
+				btn.TextColor3, btn.Font, btn.TextSize, btn.BorderSizePixel = Color3.new(1, 1, 1), Enum.Font.SourceSansBold, 11, 0
+				btn.Text = isEntryCoAdmin and "Remove" or "Co-Admin"
+				btn.Parent = row; round(btn, 6)
+				bindClick(btn, function()
+					local ok, msg = toggleCoAdmin(entry)
+					header.Text = msg
+					refreshAdminList()
+				end)
+			end
 		end
 	end
 end
@@ -565,14 +615,14 @@ local function attemptLogin()
 	local enteredPass = passBox.Text or ""
 
 	if enteredUser == "" or string.lower(enteredUser) ~= string.lower(player.Name) then
-		gateStatus.Text = "ممنوع الدخول: Enter your username in Roblox"
+		gateStatus.Text = "Access denied: Enter your exact Roblox username."
 		isLoggedIn = false
 		mainFrame.Visible = false
 		gateFrame.Visible = true
 		return
 	end
 	if enteredPass ~= currentPassword then
-		gateStatus.Text = "الباسورد غلط! ممنوع الدخول."
+		gateStatus.Text = "Wrong password! Access denied."
 		passBox.Text = ""
 		isLoggedIn = false
 		mainFrame.Visible = false
@@ -584,7 +634,7 @@ local function attemptLogin()
 	unlockAfterLogin()
 end
 
-if hasValidSavedSession then
+if hasAdminPanel or hasValidSavedSession then
 	unlockAfterLogin()
 end
 
