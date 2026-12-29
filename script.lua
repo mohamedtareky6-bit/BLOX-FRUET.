@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script + Strict Username & Password Gate (KING) + Admin-Only Logged Users List (Mohamed_777722)
+-- ZEZ Blox Fruits Script + Strict Username & Password Gate + Auto-Session Until Password Change + Admin Password Changer
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,8 +8,10 @@ local Lighting = game:GetService("Lighting")
 local HttpService = game:GetService("HttpService")
 
 local ADMIN_NAME = "Mohamed_777722"
-local REQUIRED_PASSWORD = "KING"
+local DEFAULT_PASSWORD = "KING"
 local LOG_FILE = "ZEZ_LoggedUsers.json"
+local AUTH_CONFIG_FILE = "ZEZ_AuthConfig.json"
+local SESSION_FILE = "ZEZ_AuthSession.json"
 
 local player = Players.LocalPlayer
 local isAdmin = (player.Name == ADMIN_NAME)
@@ -22,30 +24,40 @@ local MAX_BOAT_SPEED, ICON_SIZE = 600, 44
 local scriptUnloaded, connections = false, {}
 local function trackConn(c) connections[#connections + 1] = c; return c end
 
--- سجل المستخدمين الذين سجلوا باليوزر نيم
-local loggedUsers = {}
-
-local function loadLoggedUsers()
+local function readJsonFile(path)
 	if type(isfile) == "function" and type(readfile) == "function" then
-		local ok, exists = pcall(isfile, LOG_FILE)
+		local ok, exists = pcall(isfile, path)
 		if ok and exists then
-			local rok, raw = pcall(readfile, LOG_FILE)
+			local rok, raw = pcall(readfile, path)
 			if rok and type(raw) == "string" and #raw > 0 then
 				local dok, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
 				if dok and type(decoded) == "table" then
-					loggedUsers = decoded
+					return decoded
 				end
 			end
 		end
 	end
+	return nil
 end
 
-local function saveLoggedUsers()
+local function writeJsonFile(path, data)
 	if type(writefile) == "function" then
-		local ok, encoded = pcall(function() return HttpService:JSONEncode(loggedUsers) end)
-		if ok then pcall(writefile, LOG_FILE, encoded) end
+		local ok, encoded = pcall(function() return HttpService:JSONEncode(data) end)
+		if ok then pcall(writefile, path, encoded) end
 	end
 end
+
+-- إعدادات الباسورد الحالي
+local authConfig = readJsonFile(AUTH_CONFIG_FILE) or { password = DEFAULT_PASSWORD }
+local currentPassword = (type(authConfig.password) == "string" and authConfig.password ~= "") and authConfig.password or DEFAULT_PASSWORD
+
+local function savePassword(newPass)
+	currentPassword = newPass
+	writeJsonFile(AUTH_CONFIG_FILE, { password = currentPassword })
+end
+
+-- سجل المستخدمين الذين سجلوا باليوزر نيم
+local loggedUsers = readJsonFile(LOG_FILE) or {}
 
 local function recordLogin(plr)
 	local key = tostring(plr.UserId)
@@ -56,10 +68,17 @@ local function recordLogin(plr)
 		count = prevCount + 1,
 		lastLogin = os.date("!%Y-%m-%d %H:%M:%S UTC")
 	}
-	saveLoggedUsers()
+	writeJsonFile(LOG_FILE, loggedUsers)
 end
 
-loadLoggedUsers()
+-- جلسة المستخدم الحالية (تظل صالحة ما دام الباسورد لم يتغير)
+local savedSession = readJsonFile(SESSION_FILE)
+local hasValidSavedSession = (
+	type(savedSession) == "table"
+	and savedSession.userId == player.UserId
+	and type(savedSession.password) == "string"
+	and savedSession.password == currentPassword
+)
 
 local state = {
 	fastAttack = false, autoProximity = true, multiTarget = true, autoFace = false,
@@ -153,7 +172,7 @@ mainFrame.Size, mainFrame.Position = UDim2.fromOffset(320, 384), UDim2.fromOffse
 mainFrame.BackgroundColor3, mainFrame.BorderSizePixel, mainFrame.Active, mainFrame.Visible = Color3.fromRGB(12, 12, 12), 0, true, false
 mainFrame.Parent = screenGui; round(mainFrame, 10); stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
--- شاشة تسجيل الدخول الإجبارية (يوزر نيم + باسورد)
+-- شاشة تسجيل الدخول الإجبارية (يوزر نيم + باسورد بدون كلمة TextBox)
 local gateFrame = Instance.new("Frame")
 gateFrame.Size, gateFrame.AnchorPoint, gateFrame.Position = UDim2.fromOffset(356, 224), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 gateFrame.BackgroundColor3, gateFrame.BorderSizePixel, gateFrame.Active, gateFrame.Visible = Color3.fromRGB(16, 14, 16), 0, true, true
@@ -171,13 +190,13 @@ gateNote.Parent = gateFrame
 
 local gateBox = Instance.new("TextBox")
 gateBox.Size, gateBox.Position = UDim2.new(0.62, -18, 0, 42), UDim2.fromOffset(14, 70)
-gateBox.BackgroundColor3, gateBox.TextColor3, gateBox.PlaceholderText = Color3.fromRGB(28, 28, 32), Color3.new(1, 1, 1), "Enter your username in Roblox"
+gateBox.BackgroundColor3, gateBox.TextColor3, gateBox.Text, gateBox.PlaceholderText = Color3.fromRGB(28, 28, 32), Color3.new(1, 1, 1), "", "Username"
 gateBox.Font, gateBox.TextSize, gateBox.ClearTextOnFocus, gateBox.BorderSizePixel = Enum.Font.SourceSansBold, 14, false, 0
 gateBox.Parent = gateFrame; round(gateBox, 8); stroke(gateBox, Color3.fromRGB(80, 80, 90), 1)
 
 local passBox = Instance.new("TextBox")
 passBox.Size, passBox.Position = UDim2.new(0.38, -8, 0, 42), UDim2.new(0.62, 4, 0, 70)
-passBox.BackgroundColor3, passBox.TextColor3, passBox.PlaceholderText = Color3.fromRGB(28, 28, 32), Color3.new(1, 1, 1), "Password"
+passBox.BackgroundColor3, passBox.TextColor3, passBox.Text, passBox.PlaceholderText = Color3.fromRGB(28, 28, 32), Color3.new(1, 1, 1), "", "Password"
 passBox.Font, passBox.TextSize, passBox.ClearTextOnFocus, passBox.BorderSizePixel = Enum.Font.SourceSansBold, 14, false, 0
 passBox.Parent = gateFrame; round(passBox, 8); stroke(passBox, Color3.fromRGB(80, 80, 90), 1)
 
@@ -451,20 +470,46 @@ qInfo.Size, qInfo.Position, qInfo.BackgroundColor3, qInfo.BorderSizePixel = UDim
 qInfo.Text, qInfo.TextWrapped, qInfo.TextColor3, qInfo.Font, qInfo.TextSize = "Instant-Boot Ultra-Lite Anti-Lag.", true, Color3.fromRGB(185, 185, 185), Enum.Font.SourceSans, 14
 qInfo.Parent = qualityPage; round(qInfo, 8)
 
--- ADMIN (قائمة المسجلين باليوزر نيم - تظهر لـ Mohamed_777722 فقط)
+-- ADMIN (قائمة المسجلين + خانة تغيير الباسورد لـ Mohamed_777722 فقط)
 if isAdmin then
 	local adminPage = pages["ADMIN"]
 	local header = Instance.new("TextLabel")
 	header.Size, header.Position, header.BackgroundColor3, header.BorderSizePixel =
-		UDim2.new(1, 0, 0, 42), UDim2.fromOffset(0, 0), Color3.fromRGB(24, 16, 20), 0
+		UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 0), Color3.fromRGB(24, 16, 20), 0
 	header.TextColor3, header.Font, header.TextSize, header.TextWrapped =
-		Color3.fromRGB(255, 220, 225), Enum.Font.SourceSansBold, 13, true
-	header.Text = string.format("Admin: %s | Logged Users List", player.Name)
+		Color3.fromRGB(255, 220, 225), Enum.Font.SourceSansBold, 12, true
+	header.Text = string.format("Admin: %s | Logged Users", player.Name)
 	header.Parent = adminPage; round(header, 8); stroke(header, Color3.fromRGB(120, 35, 45), 1)
+
+	local passChangeBox = Instance.new("TextBox")
+	passChangeBox.Size, passChangeBox.Position = UDim2.new(0.64, -4, 0, 34), UDim2.fromOffset(0, 42)
+	passChangeBox.BackgroundColor3, passChangeBox.TextColor3, passChangeBox.Text, passChangeBox.PlaceholderText =
+		Color3.fromRGB(28, 28, 32), Color3.new(1, 1, 1), "", "New Password"
+	passChangeBox.Font, passChangeBox.TextSize, passChangeBox.ClearTextOnFocus, passChangeBox.BorderSizePixel =
+		Enum.Font.SourceSansBold, 13, false, 0
+	passChangeBox.Parent = adminPage; round(passChangeBox, 7); stroke(passChangeBox, Color3.fromRGB(80, 80, 90), 1)
+
+	local passChangeBtn = Instance.new("TextButton")
+	passChangeBtn.Size, passChangeBtn.Position = UDim2.new(0.36, 0, 0, 34), UDim2.new(0.64, 4, 0, 42)
+	passChangeBtn.BackgroundColor3, passChangeBtn.TextColor3, passChangeBtn.Text, passChangeBtn.BorderSizePixel =
+		Color3.fromRGB(165, 24, 42), Color3.new(1, 1, 1), "Set Pass", 0
+	passChangeBtn.Font, passChangeBtn.TextSize = Enum.Font.SourceSansBold, 13
+	passChangeBtn.Parent = adminPage; round(passChangeBtn, 7)
+
+	bindClick(passChangeBtn, function()
+		local newPass = passChangeBox.Text or ""
+		if newPass == "" then
+			header.Text = "Enter new password first"
+			return
+		end
+		savePassword(newPass)
+		passChangeBox.Text = ""
+		header.Text = "Password updated!"
+	end)
 
 	local listFrame = Instance.new("ScrollingFrame")
 	listFrame.Size, listFrame.Position, listFrame.BackgroundColor3, listFrame.BorderSizePixel =
-		UDim2.new(1, 0, 1, -48), UDim2.fromOffset(0, 48), Color3.fromRGB(18, 18, 18), 0
+		UDim2.new(1, 0, 1, -84), UDim2.fromOffset(0, 84), Color3.fromRGB(18, 18, 18), 0
 	listFrame.ScrollBarThickness, listFrame.AutomaticCanvasSize, listFrame.CanvasSize =
 		4, Enum.AutomaticSize.Y, UDim2.fromOffset(0, 0)
 	listFrame.Parent = adminPage; round(listFrame, 8)
@@ -485,7 +530,7 @@ if isAdmin then
 		end
 		table.sort(entries, function(a, b) return tostring(a.name) < tostring(b.name) end)
 
-		header.Text = string.format("Admin: %s | Logged Users: %d", player.Name, #entries)
+		header.Text = string.format("Admin: %s | Users: %d", player.Name, #entries)
 
 		for _, entry in ipairs(entries) do
 			local row = Instance.new("Frame")
@@ -504,33 +549,7 @@ if isAdmin then
 	end
 end
 
--- التحقق الصارم من يوزر الحساب الحالي في روبلوكس + الباسورد KING
-local function attemptLogin()
-	local enteredUser = string.gsub(gateBox.Text or "", "%s+", "")
-	local enteredPass = string.gsub(passBox.Text or "", "%s+", "")
-
-	if enteredUser == "" then
-		gateStatus.Text = "ممنوع الدخول: Enter your username in Roblox"
-		isLoggedIn = false
-		mainFrame.Visible = false
-		gateFrame.Visible = true
-		return
-	end
-	if string.lower(enteredUser) ~= string.lower(player.Name) then
-		gateStatus.Text = "اليوزر غلط! لازم يطابق حسابك في اللعبة."
-		isLoggedIn = false
-		mainFrame.Visible = false
-		gateFrame.Visible = true
-		return
-	end
-	if enteredPass ~= REQUIRED_PASSWORD then
-		gateStatus.Text = "الباسورد غلط! ممنوع الدخول."
-		isLoggedIn = false
-		mainFrame.Visible = false
-		gateFrame.Visible = true
-		return
-	end
-
+local function unlockAfterLogin()
 	isLoggedIn = true
 	recordLogin(player)
 	gateFrame.Visible = false
@@ -538,6 +557,35 @@ local function attemptLogin()
 	confirmFrame.Visible = false
 	refreshTabs()
 	positionMainNearIcon()
+end
+
+-- التحقق الصارم من يوزر الحساب الحالي في روبلوكس + الباسورد الحالي
+local function attemptLogin()
+	local enteredUser = string.gsub(gateBox.Text or "", "%s+", "")
+	local enteredPass = passBox.Text or ""
+
+	if enteredUser == "" or string.lower(enteredUser) ~= string.lower(player.Name) then
+		gateStatus.Text = "ممنوع الدخول: Enter your username in Roblox"
+		isLoggedIn = false
+		mainFrame.Visible = false
+		gateFrame.Visible = true
+		return
+	end
+	if enteredPass ~= currentPassword then
+		gateStatus.Text = "الباسورد غلط! ممنوع الدخول."
+		passBox.Text = ""
+		isLoggedIn = false
+		mainFrame.Visible = false
+		gateFrame.Visible = true
+		return
+	end
+
+	writeJsonFile(SESSION_FILE, { userId = player.UserId, name = player.Name, password = currentPassword })
+	unlockAfterLogin()
+end
+
+if hasValidSavedSession then
+	unlockAfterLogin()
 end
 
 bindClick(gateBtn, attemptLogin)
