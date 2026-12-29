@@ -1,4 +1,4 @@
--- ZEZ Blox Fruits Script + Admin Bypass (Mohamed_777722) + Co-Admin Bypass (Ahmed235k123) + Case-Insensitive Password
+-- ZEZ Blox Fruits Script + Admin Bypass (Mohamed_777722) + Co-Admin Bypass (Ahmed235k123, Elshabah_23) + Password-Only Gate
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,13 +8,16 @@ local Lighting = game:GetService("Lighting")
 local HttpService = game:GetService("HttpService")
 
 local ADMIN_NAME = "Mohamed_777722"
-local CO_ADMIN_NAME = "Ahmed235k123"
+local CO_ADMIN_NAMES = {
+	["Ahmed235k123"] = true,
+	["Elshabah_23"] = true,
+}
 local DEFAULT_PASSWORD = "KING"
 local SESSION_FILE = "ZEZ_AuthSession.json"
 
 local player = Players.LocalPlayer
 local isAdmin = (player.Name == ADMIN_NAME)
-local isCoAdmin = (player.Name == CO_ADMIN_NAME)
+local isCoAdmin = CO_ADMIN_NAMES[player.Name] == true
 local hasBypass = isAdmin or isCoAdmin
 local camera = Workspace.CurrentCamera
 
@@ -146,13 +149,13 @@ zezButton.BackgroundColor3, zezButton.TextColor3 = Color3.fromRGB(28, 6, 10), Co
 zezButton.Font, zezButton.TextSize, zezButton.Text, zezButton.BorderSizePixel = Enum.Font.SourceSansBold, 14, "ZEZ", 0
 zezButton.Parent = screenGui; round(zezButton, 7); stroke(zezButton, Color3.fromRGB(255, 32, 48), 1.6, 0.05)
 
--- القائمة الرئيسية (مقفولة لغير الأدمن ومساعده حتى تسجيل الدخول)
+-- القائمة الرئيسية (مقفولة لغير الأدمن ومساعديه حتى إدخال الباسورد)
 local mainFrame = Instance.new("Frame")
 mainFrame.Size, mainFrame.Position = UDim2.fromOffset(320, 384), UDim2.fromOffset(72, 140)
 mainFrame.BackgroundColor3, mainFrame.BorderSizePixel, mainFrame.Active, mainFrame.Visible = Color3.fromRGB(12, 12, 12), 0, true, false
 mainFrame.Parent = screenGui; round(mainFrame, 10); stroke(mainFrame, Color3.fromRGB(90, 20, 28), 1.2)
 
--- شاشة تسجيل الدخول (لا تظهر لـ Mohamed_777722 ولا لـ Ahmed235k123)
+-- شاشة تسجيل الدخول (باسورد فقط - لا تظهر للأدمن ولا لمساعديه)
 local gateFrame = Instance.new("Frame")
 gateFrame.Size, gateFrame.AnchorPoint, gateFrame.Position = UDim2.fromOffset(356, 224), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 gateFrame.BackgroundColor3, gateFrame.BorderSizePixel, gateFrame.Active, gateFrame.Visible = Color3.fromRGB(16, 14, 16), 0, true, (not hasBypass)
@@ -165,17 +168,11 @@ gateTitle.Parent = gateFrame
 
 local gateNote = Instance.new("TextLabel")
 gateNote.Size, gateNote.Position, gateNote.BackgroundTransparency = UDim2.new(1, -24, 0, 24), UDim2.fromOffset(12, 38), 1
-gateNote.Text, gateNote.TextColor3, gateNote.Font, gateNote.TextSize = "Enter your username in Roblox", Color3.fromRGB(255, 225, 130), Enum.Font.SourceSansBold, 14
+gateNote.Text, gateNote.TextColor3, gateNote.Font, gateNote.TextSize = "Enter the script password", Color3.fromRGB(255, 225, 130), Enum.Font.SourceSansBold, 14
 gateNote.Parent = gateFrame
 
-local gateBox = Instance.new("TextBox")
-gateBox.Size, gateBox.Position = UDim2.new(0.62, -18, 0, 42), UDim2.fromOffset(14, 70)
-gateBox.BackgroundColor3, gateBox.TextColor3, gateBox.Text, gateBox.PlaceholderText = Color3.fromRGB(28, 28, 32), Color3.new(1, 1, 1), "", "Username"
-gateBox.Font, gateBox.TextSize, gateBox.ClearTextOnFocus, gateBox.BorderSizePixel = Enum.Font.SourceSansBold, 14, false, 0
-gateBox.Parent = gateFrame; round(gateBox, 8); stroke(gateBox, Color3.fromRGB(80, 80, 90), 1)
-
 local passBox = Instance.new("TextBox")
-passBox.Size, passBox.Position = UDim2.new(0.38, -8, 0, 42), UDim2.new(0.62, 4, 0, 70)
+passBox.Size, passBox.Position = UDim2.new(1, -28, 0, 42), UDim2.fromOffset(14, 70)
 passBox.BackgroundColor3, passBox.TextColor3, passBox.Text, passBox.PlaceholderText = Color3.fromRGB(28, 28, 32), Color3.new(1, 1, 1), "", "Password"
 passBox.Font, passBox.TextSize, passBox.ClearTextOnFocus, passBox.BorderSizePixel = Enum.Font.SourceSansBold, 14, false, 0
 passBox.Parent = gateFrame; round(passBox, 8); stroke(passBox, Color3.fromRGB(80, 80, 90), 1)
@@ -183,7 +180,7 @@ passBox.Parent = gateFrame; round(passBox, 8); stroke(passBox, Color3.fromRGB(80
 local gateStatus = Instance.new("TextLabel")
 gateStatus.Size, gateStatus.Position, gateStatus.BackgroundTransparency = UDim2.new(1, -28, 0, 34), UDim2.fromOffset(14, 120), 1
 gateStatus.TextColor3, gateStatus.Font, gateStatus.TextSize, gateStatus.TextWrapped = Color3.fromRGB(255, 120, 120), Enum.Font.SourceSansBold, 13, true
-gateStatus.Text = "Enter your exact Roblox username and password."
+gateStatus.Text = "Enter the correct password to unlock."
 gateStatus.Parent = gateFrame
 
 local gateBtn = Instance.new("TextButton")
@@ -456,18 +453,10 @@ local function unlockAfterLogin()
 	positionMainNearIcon()
 end
 
--- التحقق الصارم من يوزر الحساب الحالي في روبلوكس + الباسورد الحالي (كابيتل أو سمول)
+-- التحقق من الباسورد فقط (كابيتل أو سمول)
 local function attemptLogin()
-	local enteredUser = string.gsub(gateBox.Text or "", "%s+", "")
 	local enteredPass = string.lower(string.gsub(passBox.Text or "", "%s+", ""))
 
-	if enteredUser == "" or string.lower(enteredUser) ~= string.lower(player.Name) then
-		gateStatus.Text = "Access denied: Enter your exact Roblox username."
-		isLoggedIn = false
-		mainFrame.Visible = false
-		gateFrame.Visible = true
-		return
-	end
 	if enteredPass ~= currentPasswordLower then
 		gateStatus.Text = "Wrong password! Access denied."
 		passBox.Text = ""
@@ -486,18 +475,13 @@ if hasBypass or hasValidSavedSession then
 end
 
 bindClick(gateBtn, attemptLogin)
-gateBox.FocusLost:Connect(function(enterPressed)
-	if enterPressed and not scriptUnloaded then
-		attemptLogin()
-	end
-end)
 passBox.FocusLost:Connect(function(enterPressed)
 	if enterPressed and not scriptUnloaded then
 		attemptLogin()
 	end
 end)
 
--- سحب الأيقونة وتبديل القائمة (لا يفتح السكربت نهائياً بدون تسجيل صحيح)
+-- سحب الأيقونة وتبديل القائمة (لا يفتح السكربت نهائياً بدون باسورد صحيح)
 local dragging, moved, dragStart, startPos, lastToggle = false, false, Vector2.zero, zezButton.Position, 0
 zezButton.InputBegan:Connect(function(i)
 	if not scriptUnloaded and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then
